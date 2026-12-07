@@ -65,11 +65,11 @@
 
   <div class="card">
     <h2>時間</h2>
-    <label class="f">用車日期 <b>*</b></label>
+    <label class="f">用車日期 (上車當天) <b>*</b></label>
     <input type="date" id="date">
     <div id="dropTimes">
       <div class="row">
-        <div><label class="f">預計上車時間 <b>*</b></label><div class="time" data-t="pickTime"></div><div class="hint">建議起飛前 3 小時</div></div>
+        <div><label class="f">預計上車時間 <b>*</b></label><div class="time" data-t="pickTime"></div><div class="hint">選好起飛時間會自動帶入前 3 小時</div></div>
         <div><label class="f">班機起飛時間 <b>*</b></label><div class="time" data-t="depTime"></div></div>
       </div>
     </div>
@@ -227,6 +227,18 @@ const sp = s => half(s).replace(/([一-鿿])([A-Za-z0-9])/g, '$1 $2').replace(/(
 const WD = '日一二三四五六';
 function fmtDate(v) { const d = new Date(v + 'T00:00:00'); return `${v.replace(/-/g, '/')} (${WD[d.getDay()]})`; }
 
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+// 上車到起飛的分鐘數 (起飛時間比上車早 = 隔天起飛)
+const depGap = (pick, dep) => { let g = toMin(dep) - toMin(pick); if (g < 0) g += 1440; return g; };
+function setTime(key, v) { const s = document.querySelectorAll(`.time[data-t="${key}"] select`); s[0].value = v.slice(0, 2); s[1].value = v.slice(3, 5); }
+let pickAuto = true;
+document.querySelectorAll('.time[data-t="pickTime"] select').forEach(s => s.addEventListener('change', () => { pickAuto = false; }));
+document.querySelectorAll('.time[data-t="depTime"] select').forEach(s => s.addEventListener('change', () => {
+  const d = timeVal('depTime'); if (!d || !pickAuto) return;
+  const m = (toMin(d) - 180 + 1440) % 1440;
+  setTime('pickTime', String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+}));
+
 function collect() {
   const o = { service: svc, date: $('date').value, name: half($('name').value), phone: half($('phone').value),
     adults: nums.adults, kids: nums.kids, seats: nums.seats, boosters: nums.boosters,
@@ -254,19 +266,25 @@ function validate(o) {
   if (svc !== '送機' && o.to.length < 4) mark($('to'), '下車地址');
   if (!o.name) mark($('name'), '姓名');
   if (o.phone.replace(/\D/g, '').length < 8) mark($('phone'), '電話');
-  if (svc === '送機' && o.time && o.flightTime && o.time >= o.flightTime && o.flightTime > '06:00') mark(document.querySelector('.time[data-t="pickTime"]'), '上車時間要早於起飛時間');
+  if (svc === '送機' && o.time && o.flightTime) {
+    const gap = depGap(o.time, o.flightTime);
+    if (gap < 90 || gap > 600) mark(document.querySelector('.time[data-t="pickTime"]'), '上車時間應在起飛前約 3 小時');
+  }
+  const addrOk = s => /[路街道巷弄號段]|飯店|酒店|旅館|旅店|民宿|大樓|車站|站|醫院|學校|大學|公司|中心|機場/.test(s) && s.length >= 5;
+  if (svc !== '接機' && o.from.length && !addrOk(o.from)) mark($('from'), '上車地址請填到路名門牌或地標名稱');
+  if (svc !== '送機' && o.to.length && !addrOk(o.to)) mark($('to'), '下車地址請填到路名門牌或地標名稱');
   return bad;
 }
 function buildText(o) {
   const L = ['【SkyLine 訂車單】', '單號: {{ORDER_NO}}', `服務: ${o.service}`, `日期: ${fmtDate(o.date)}`];
-  if (o.service === '送機') L.push(`預計上車時間: ${o.time}`, `班機起飛時間: ${o.flightTime}`, `航班: ${o.flight}`);
+  if (o.service === '送機') L.push(`預計上車時間: ${o.time}`, `班機起飛時間: ${o.flightTime}${o.flightTime < o.time ? ' (隔天)' : ''}`, `航班: ${o.flight}`);
   if (o.service === '接機') L.push(`班機降落時間: ${o.time}`, `航班: ${o.flight}`);
   if (o.service === '接送') L.push(`上車時間: ${o.time}`);
   L.push(`姓名: ${o.name}`, `電話: ${o.phone}`, `上車地點: ${o.from}`);
   o.stops.forEach((s, i) => L.push(`加點 ${i + 1}: ${s}`));
   L.push(`下車地點: ${o.to}`);
   L.push(`人數: ${o.adults} 大${o.kids ? ' ' + o.kids + ' 小' : ''}${o.childSeat ? ' (' + o.childSeat + ')' : ''}`);
-  L.push(`行李: ${o.bigBags} 大 ${o.smallBags} 小`);
+  L.push(`行李: ${o.bigBags || o.smallBags ? [o.bigBags ? o.bigBags + ' 大' : '', o.smallBags ? o.smallBags + ' 小' : ''].filter(Boolean).join(' ') : '無'}`);
   if (o.specialBags) L.push(`特殊行李: ${o.specialBags}`);
   L.push(`車款: ${o.car}`);
   if (o.note) L.push(`備註: ${o.note}`);
