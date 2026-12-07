@@ -41,6 +41,10 @@
   footer button { display:block; width:100%; max-width:560px; margin:0 auto; background:var(--navy); color:#fff; border:0; border-radius:10px; padding:12px; font:inherit; font-weight:600; }
   footer button:disabled { opacity:.5; }
   .hide { display:none !important; }
+  .chk { display:flex; align-items:center; gap:10px; font-size:15px; }
+  .chk input { width:22px; height:22px; flex:0 0 auto; accent-color:var(--navy); }
+  .rtSum { background:#eef1f5; border-radius:8px; padding:8px 10px; font-size:13px; margin-top:8px; }
+  .tag { display:inline-block; font-size:12px; background:var(--navy); color:#fff; border-radius:4px; padding:0 6px; margin-right:4px; }
   .done { text-align:center; padding:40px 18px; }
   .done h2 { color:var(--navy); font-size:18px; }
   .done pre { text-align:left; white-space:pre-wrap; background:#fff; border-radius:10px; padding:12px; font:inherit; font-size:13.5px; }
@@ -169,6 +173,49 @@
     <label class="f">備註</label>
     <textarea id="note" placeholder="其他需求，例如舉牌、指定上車時間"></textarea>
   </div>
+  <div class="card">
+    <h2>回程</h2>
+    <label class="chk"><input type="checkbox" id="rtOn"> 加訂回程</label>
+    <div class="hint">勾選後自動帶入去程的人數、行李、車款和聯絡資料，地址自動對調，只要填回程的日期時間</div>
+    <div id="rtBox" class="hide">
+      <div class="rtSum" id="rtSum"></div>
+      <div id="rtFlightBox">
+        <div class="row">
+          <div><label class="f">回程班機日期 <b>*</b></label><input type="date" id="rtFdate"></div>
+          <div><label class="f">回程班機代號 <b>*</b></label><input id="rtFlight" placeholder="例如 BR225" autocapitalize="characters"></div>
+        </div>
+        <div class="hint" id="rtFstat">填好日期和班機代號，會自動帶入起降時間</div>
+        <div id="rtDropTimes">
+          <label class="f">班機起飛時間 <b>*</b></label><div class="time" data-t="rtDepTime"></div>
+          <div class="row">
+            <div><label class="f">上車日期 <b>*</b></label><input type="date" id="rtDropDate"></div>
+            <div><label class="f">預計上車時間 <b>*</b></label><div class="time" data-t="rtPickTime"></div></div>
+          </div>
+          <div class="hint">上車時間自動帶入起飛前 3 小時，可自行修改</div>
+        </div>
+        <div id="rtPickupTimes">
+          <label class="f">班機起飛時間 (出發地當地時間) <b>*</b></label><div class="time" data-t="rtArrDepTime"></div>
+          <div class="row">
+            <div><label class="f">降落日期 <b>*</b></label><input type="date" id="rtArrDate"></div>
+            <div><label class="f">降落時間 <b>*</b></label><div class="time" data-t="rtArrTime"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="rtRideTimes">
+        <div class="row">
+          <div><label class="f">回程用車日期 <b>*</b></label><input type="date" id="rtRideDate"></div>
+          <div><label class="f">回程上車時間 <b>*</b></label><div class="time" data-t="rtRideTime"></div></div>
+        </div>
+      </div>
+      <div id="rtFromAirportBox"><label class="f">回程上車地點 (機場) <b>*</b></label><select id="rtFromAirport"></select></div>
+      <div id="rtFromAddrBox"><label class="f">回程上車地址 <b>*</b></label><input id="rtFrom" placeholder="縣市 + 區 + 路名門牌"></div>
+      <div id="rtToAirportBox"><label class="f">回程下車地點 (機場) <b>*</b></label><select id="rtToAirport"></select></div>
+      <div id="rtToAddrBox"><label class="f">回程下車地址 <b>*</b></label><input id="rtTo" placeholder="縣市 + 區 + 路名門牌"></div>
+      <div class="hint">地址已自動對調去程，不一樣才需要修改</div>
+      <label class="f">回程備註</label>
+      <textarea id="rtNote" placeholder="回程人數、行李或車款和去程不同，請寫在這裡"></textarea>
+    </div>
+  </div>
   <div class="msg" id="msg"></div>
 </main>
 
@@ -216,7 +263,7 @@ document.querySelectorAll('.step').forEach(box => {
   plus.onclick = () => { if (nums[key] < 20) nums[key]++; draw(); };
   draw();
 });
-['fromAirport', 'toAirport'].forEach(id => $(id).innerHTML = AIRPORTS.map(a => `<option>${a}</option>`).join(''));
+['fromAirport', 'toAirport', 'rtFromAirport', 'rtToAirport'].forEach(id => $(id).innerHTML = AIRPORTS.map(a => `<option>${a}</option>`).join(''));
 $('addStop').onclick = () => {
   const d = document.createElement('div');
   d.className = 'stop';
@@ -237,8 +284,9 @@ $('svc').onclick = e => {
   $('fromAddrBox').classList.toggle('hide', svc === '接機');
   $('toAirportBox').classList.toggle('hide', svc !== '送機');
   $('toAddrBox').classList.toggle('hide', svc === '送機');
+  rtSync();
 };
-(() => { const d = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); ['fdate', 'dropDate', 'arrDate', 'rideDate'].forEach(id => $(id).min = d); })();
+(() => { const d = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); ['fdate', 'dropDate', 'arrDate', 'rideDate', 'rtFdate', 'rtDropDate', 'rtArrDate', 'rtRideDate'].forEach(id => $(id).min = d); })();
 
 /* ---------- 文字整理 ---------- */
 const half = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ').trim();
@@ -282,10 +330,7 @@ async function lookup() {
   const q = f + d; if (q === lastQ) return; lastQ = q;
   $('fstat').textContent = '查詢航班中…';
   try {
-    const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'flight', flight: f, date: d }) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || '');
-    const fl = j.flight;
+    const fl = await fetchFlight(f, d);
     if (svc === '送機') { setTime('depTime', fl.depTime); pickAuto = true; autoPick(); if (fl.depAirport === 'TPE') pickTerminal('toAirport', fl.depTerminal); if (fl.depAirport === 'TSA') $('toAirport').value = '松山機場'; }
     else { setTime('arrDepTime', fl.depTime); $('arrDate').value = fl.arrDate; setTime('arrTime', fl.arrTime); if (fl.arrAirport === 'TPE') pickTerminal('fromAirport', fl.arrTerminal); if (fl.arrAirport === 'TSA') $('fromAirport').value = '松山機場'; }
     $('fstat').textContent = `已帶入: ${f} ${fl.depAirport} ${fl.depDate.slice(5).replace('-', '/')} ${fl.depTime} 起飛 → ${fl.arrAirport} ${fl.arrDate.slice(5).replace('-', '/')} ${fl.arrTime} 降落`;
@@ -293,7 +338,90 @@ async function lookup() {
     $('fstat').textContent = '查不到這個航班，請自行填寫時間';
   }
 }
+async function fetchFlight(f, d) {
+  const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'flight', flight: f, date: d }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || '');
+  return j.flight;
+}
 function pickTerminal(id, t) { const m = String(t || '').match(/\d/); $(id).value = m ? `桃園機場 第${m[0] === '1' ? '一' : '二'}航廈` : '桃園機場 (航廈不確定，請客服查)'; }
+
+/* ---------- 回程 ---------- */
+const RT_SVC = { 送機: '接機', 接機: '送機', 接送: '接送' };
+const rtSvc = () => RT_SVC[svc];
+const rtEdited = {};
+['rtFrom', 'rtTo', 'rtFromAirport', 'rtToAirport'].forEach(id => $(id).addEventListener('input', () => { rtEdited[id] = true; }));
+['rtFromAirport', 'rtToAirport'].forEach(id => $(id).addEventListener('change', () => { rtEdited[id] = true; }));
+// 回程地址 = 去程對調 (客人改過就不再覆蓋)
+function rtFill() {
+  const put = (id, v) => { if (!rtEdited[id]) $(id).value = v; };
+  if (svc === '送機') { put('rtFromAirport', $('toAirport').value); put('rtTo', $('from').value); }
+  if (svc === '接機') { put('rtFrom', $('to').value); put('rtToAirport', $('fromAirport').value); }
+  if (svc === '接送') { put('rtFrom', $('to').value); put('rtTo', $('from').value); }
+}
+function rtSync() {
+  const on = $('rtOn').checked, r = rtSvc();
+  $('rtBox').classList.toggle('hide', !on);
+  if (!on) return;
+  $('rtFlightBox').classList.toggle('hide', r === '接送');
+  $('rtDropTimes').classList.toggle('hide', r !== '送機');
+  $('rtPickupTimes').classList.toggle('hide', r !== '接機');
+  $('rtRideTimes').classList.toggle('hide', r !== '接送');
+  $('rtFromAirportBox').classList.toggle('hide', r !== '接機');
+  $('rtFromAddrBox').classList.toggle('hide', r === '接機');
+  $('rtToAirportBox').classList.toggle('hide', r !== '送機');
+  $('rtToAddrBox').classList.toggle('hide', r === '送機');
+  rtFill();
+  const bags = [nums.bigBags ? nums.bigBags + ' 大' : '', nums.smallBags ? nums.smallBags + ' 小' : ''].filter(Boolean).join(' ') || '無';
+  $('rtSum').innerHTML = `<span class="tag">回程</span>${r === '接送' ? '一般接送' : r}<br>人數 ${nums.adults} 大${nums.kids ? ' ' + nums.kids + ' 小' : ''}、行李 ${bags}、車款、付款和聯絡人同去程`;
+}
+$('rtOn').addEventListener('change', rtSync);
+['from', 'to', 'fromAirport', 'toAirport'].forEach(id => $(id).addEventListener('change', rtSync));
+document.querySelectorAll('.step button').forEach(b => b.addEventListener('click', rtSync));
+// 回程送機: 上車時間 = 起飛前 3 小時
+let rtPickAuto = true;
+onTime('rtPickTime', () => { rtPickAuto = false; });
+function rtAutoPick() {
+  const dep = timeVal('rtDepTime'), fd = $('rtFdate').value;
+  if (!dep || !rtPickAuto) return;
+  let m = toMin(dep) - 180, day = 0;
+  if (m < 0) { m += 1440; day = -1; }
+  setTime('rtPickTime', pad(Math.floor(m / 60)) + ':' + pad(m % 60));
+  if (fd) $('rtDropDate').value = addDays(fd, day);
+}
+onTime('rtDepTime', rtAutoPick);
+let rtLastQ = '';
+async function rtLookup() {
+  const r = rtSvc(); if (r === '接送') return;
+  const f = half($('rtFlight').value).toUpperCase().replace(/\s+/g, ''), d = $('rtFdate').value;
+  if (!d || !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(f)) return;
+  const q = r + f + d; if (q === rtLastQ) return; rtLastQ = q;
+  $('rtFstat').textContent = '查詢航班中…';
+  try {
+    const fl = await fetchFlight(f, d);
+    if (r === '送機') { setTime('rtDepTime', fl.depTime); rtPickAuto = true; rtAutoPick(); if (!rtEdited.rtToAirport) { if (fl.depAirport === 'TPE') pickTerminal('rtToAirport', fl.depTerminal); if (fl.depAirport === 'TSA') $('rtToAirport').value = '松山機場'; } }
+    else { setTime('rtArrDepTime', fl.depTime); $('rtArrDate').value = fl.arrDate; setTime('rtArrTime', fl.arrTime); if (!rtEdited.rtFromAirport) { if (fl.arrAirport === 'TPE') pickTerminal('rtFromAirport', fl.arrTerminal); if (fl.arrAirport === 'TSA') $('rtFromAirport').value = '松山機場'; } }
+    $('rtFstat').textContent = `已帶入: ${f} ${fl.depAirport} ${fl.depDate.slice(5).replace('-', '/')} ${fl.depTime} 起飛 → ${fl.arrAirport} ${fl.arrDate.slice(5).replace('-', '/')} ${fl.arrTime} 降落`;
+  } catch (e) {
+    $('rtFstat').textContent = '查不到這個航班，請自行填寫時間';
+  }
+}
+$('rtFdate').addEventListener('change', () => { if (rtSvc() === '送機') rtAutoPick(); rtLookup(); });
+$('rtFlight').addEventListener('change', rtLookup);
+
+// 回程單 = 去程資料 + 回程的服務、時間、地址
+function collectReturn(o) {
+  const r = rtSvc(), b = Object.assign({}, o, { service: r, stops: [], depTime: '', flightTime: '' });
+  b.flight = r === '接送' ? '' : half($('rtFlight').value).toUpperCase().replace(/\s+/g, '');
+  b.flightDate = r === '接送' ? '' : $('rtFdate').value;
+  if (r === '送機') { b.date = $('rtDropDate').value; b.time = timeVal('rtPickTime'); b.flightTime = timeVal('rtDepTime'); }
+  if (r === '接機') { b.date = $('rtArrDate').value; b.time = timeVal('rtArrTime'); b.flightTime = timeVal('rtArrTime'); b.depTime = timeVal('rtArrDepTime'); }
+  if (r === '接送') { b.date = $('rtRideDate').value; b.time = timeVal('rtRideTime'); }
+  b.from = r === '接機' ? $('rtFromAirport').value : sp($('rtFrom').value);
+  b.to = r === '送機' ? $('rtToAirport').value : sp($('rtTo').value);
+  b.note = sp($('rtNote').value);
+  return b;
+}
 
 function collect() {
   const o = { service: svc, name: half($('name').value), phone: half($('phone').value),
@@ -311,11 +439,11 @@ function collect() {
   o.childSeat = [o.seats ? `兒童座椅 ${o.seats}` : '', o.boosters ? `增高墊 ${o.boosters}` : ''].filter(Boolean).join(', ');
   return o;
 }
-function validate(o) {
-  document.querySelectorAll('.err').forEach(e => e.classList.remove('err'));
-  const bad = [];
-  const mark = (el, label) => { if (el) el.classList.add('err'); bad.push(label); };
-  const T = k => document.querySelector(`.time[data-t="${k}"]`);
+function validateTrip(o, rt, bad) {
+  const P = rt ? '回程' : '', I = id => document.getElementById(rt ? 'rt' + id[0].toUpperCase() + id.slice(1) : id);
+  const mark = (el, label) => { if (el) el.classList.add('err'); bad.push(P + label); };
+  const T = k => document.querySelector(`.time[data-t="${rt ? 'rt' + k[0].toUpperCase() + k.slice(1) : k}"]`);
+  const svc = o.service, $ = I;
   if (svc !== '接送') {
     if (!o.flightDate) mark($('fdate'), '班機日期');
     if (!/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(o.flight)) mark($('flight'), '班機代號');
@@ -341,13 +469,25 @@ function validate(o) {
   const addrOk = s => /[路街道巷弄號段]|飯店|酒店|旅館|旅店|民宿|大樓|車站|站|醫院|學校|大學|公司|中心|機場/.test(s) && s.length >= 5;
   if (svc !== '接機' && !addrOk(o.from)) mark($('from'), '上車地址請填到路名門牌或地標名稱');
   if (svc !== '送機' && !addrOk(o.to)) mark($('to'), '下車地址請填到路名門牌或地標名稱');
+}
+function validate(o, b) {
+  document.querySelectorAll('.err').forEach(e => e.classList.remove('err'));
+  const bad = [];
+  const mark = (el, label) => { if (el) el.classList.add('err'); bad.push(label); };
+  validateTrip(o, false, bad);
+  if (b) {
+    validateTrip(b, true, bad);
+    if (o.date && o.time && b.date && b.time && b.date + b.time <= o.date + o.time) mark(null, '回程時間要在去程之後');
+  }
   if (!o.pay) mark($('pay'), '付款方式');
   if (!o.name) mark($('name'), '姓名');
   if (o.phone.replace(/\D/g, '').length < 8) mark($('phone'), '電話');
   return bad;
 }
 function buildText(o) {
-  const L = ['【SkyLine 訂車單】', '單號: {{ORDER_NO}}', `服務: ${o.service}`];
+  const L = ['【SkyLine 訂車單】', '單號: {{ORDER_NO}}'];
+  if (o.trip) L.push(`行程: ${o.trip}${o.pairNo ? ' (' + (o.trip === '去程' ? '回程' : '去程') + '單號 ' + o.pairNo + ')' : ''}`);
+  L.push(`服務: ${o.service}`);
   if (o.service === '送機') L.push(`上車日期: ${fmtDate(o.date)}`, `預計上車時間: ${o.time}`, `班機: ${o.flight}`, `班機起飛: ${fmtDate(o.flightDate)} ${o.flightTime}`);
   if (o.service === '接機') L.push(`班機: ${o.flight}`, `起飛日期與時間: ${fmtDate(o.flightDate)} ${o.depTime} (當地)`, `降落: ${fmtDate(o.date)} ${o.time}`);
   if (o.service === '接送') L.push(`用車日期: ${fmtDate(o.date)}`, `上車時間: ${o.time}`);
@@ -371,35 +511,51 @@ liff.init({ liffId: CFG.LIFF_ID }).then(() => {
   liff.getProfile().then(p => { if (!$('name').value) $('name').placeholder = p.displayName; }).catch(() => {});
 }).catch(e => { $('msg').textContent = '無法連上 LINE，請從 SkyLine 天線接送的聊天室重新開啟表單。'; });
 
+function toOrder(o) {
+  return Object.assign({}, o, { flightTime: (o.flightDate ? o.flightDate + ' ' : '') + (o.service === '接機' ? o.depTime + ' 起飛 / ' + o.date + ' ' + o.time + ' 降落' : o.flightTime), specialBags: [o.bagSize, o.specialBags].filter(Boolean).join(' | '), from: [o.from].concat(o.stops.map((s, i) => `(加點 ${i + 1}) ${s}`)).join(' / ') });
+}
+async function submitOne(o) {
+  const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'submit', accessToken: liff.getAccessToken(), order: toOrder(o), text: buildText(o) }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || '送出失敗');
+  return j.orderNo;
+}
+let goNo = '';  // 去程已送出但回程失敗時，重送只送回程
 $('submit').onclick = async () => {
   const o = collect();
-  const bad = validate(o);
+  const b = $('rtOn').checked ? collectReturn(o) : null;
+  const bad = validate(o, b);
   if (bad.length) { $('msg').textContent = '請確認: ' + bad.join('、'); const e = document.querySelector('.err'); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (!liffReady) { $('msg').textContent = '尚未連上 LINE，請稍候再試或從聊天室重新開啟。'; return; }
   $('msg').textContent = '';
   const btn = $('submit'); btn.disabled = true; btn.textContent = '送出中…';
-  const textTpl = buildText(o);
   try {
-    const order = Object.assign({}, o, { flightTime: (o.flightDate ? o.flightDate + ' ' : '') + (o.service === '接機' ? o.depTime + ' 起飛 / ' + o.date + ' ' + o.time + ' 降落' : o.flightTime), specialBags: [o.bagSize, o.specialBags].filter(Boolean).join(' | '), from: [o.from].concat(o.stops.map((s, i) => `(加點 ${i + 1}) ${s}`)).join(' / ') });
-    const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'submit', accessToken: liff.getAccessToken(), order, text: textTpl }) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || '送出失敗');
-    const text = textTpl.replace('{{ORDER_NO}}', j.orderNo);
+    if (b) o.trip = '去程';
+    if (!goNo) goNo = await submitOne(o);
+    const texts = [];
+    let backNo = '';
+    if (b) {
+      Object.assign(b, { trip: '回程', pairNo: goNo });
+      backNo = await submitOne(b);
+      o.pairNo = backNo;
+    }
+    texts.push(buildText(o).replace('{{ORDER_NO}}', goNo));
+    if (b) texts.push(buildText(b).replace('{{ORDER_NO}}', backNo));
     let sent = false;
-    if (liff.isInClient()) { try { await liff.sendMessages([{ type: 'text', text }]); sent = true; } catch (e) {} }
+    if (liff.isInClient()) { try { await liff.sendMessages(texts.map(text => ({ type: 'text', text }))); sent = true; } catch (e) {} }
     $('formView').classList.add('hide'); $('foot').classList.add('hide'); $('doneView').classList.remove('hide');
-    $('donePre').textContent = text;
+    $('donePre').textContent = texts.join('\n\n');
     if (sent) {
-      $('doneTxt').textContent = '訂車資料已傳到聊天室，客服確認車輛與費用後會回覆您報價。';
+      $('doneTxt').textContent = (b ? '去程、回程兩張訂車單' : '訂車資料') + '已傳到聊天室，客服確認車輛與費用後會回覆您報價。';
       setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 2500);
     } else {
       $('doneTxt').textContent = '請按下方按鈕，把訂車資料傳給客服。';
       const a = $('doneLink'); a.classList.remove('hide');
-      a.href = `https://line.me/R/oaMessage/${encodeURIComponent(CFG.OA_ID)}/?${encodeURIComponent(text)}`;
+      a.href = `https://line.me/R/oaMessage/${encodeURIComponent(CFG.OA_ID)}/?${encodeURIComponent(texts.join('\n\n'))}`;
     }
   } catch (e) {
-    $('msg').textContent = '送出失敗，請再按一次。(' + e.message + ')';
+    $('msg').textContent = (goNo && b ? `去程已送出 (單號 ${goNo})，回程送出失敗，請再按一次。` : '送出失敗，請再按一次。') + '(' + e.message + ')';
     btn.disabled = false; btn.textContent = '送出訂車資料';
   }
 };
