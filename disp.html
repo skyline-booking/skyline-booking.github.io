@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SkyLine 派單</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+:root { --navy:#1f3a5f; --gold:#c9a24a; --bg:#f3f5f8; --line:#dde2ea; --mut:#6b7380; --red:#c0392b; --green:#1e8e5a; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { margin:0; font:15px/1.45 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; background:var(--bg); color:#1c2330; }
+header { position:sticky; top:0; z-index:5; background:var(--navy); color:#fff; padding:10px 12px 0; }
+header .t { display:flex; justify-content:space-between; align-items:center; font-weight:600; }
+header .t small { font-weight:400; opacity:.75; font-size:12px; }
+.tabs { display:flex; gap:2px; margin-top:8px; overflow-x:auto; }
+.tabs button { flex:1; min-width:68px; border:0; background:transparent; color:#cfd8e6; padding:9px 4px; font-size:14px; border-bottom:3px solid transparent; }
+.tabs button.on { color:#fff; border-bottom-color:var(--gold); font-weight:600; }
+.tabs b { display:inline-block; min-width:18px; margin-left:3px; padding:0 5px; border-radius:9px; background:rgba(255,255,255,.18); font-size:12px; }
+main { padding:10px 10px 80px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:10px; margin-bottom:10px; overflow:hidden; }
+.sum { padding:10px 12px; }
+.sum .r1 { display:flex; justify-content:space-between; gap:8px; font-weight:600; }
+.sum .r2 { color:var(--mut); font-size:13px; margin-top:2px; }
+.tag { font-size:12px; padding:1px 7px; border-radius:9px; background:#eef2f8; color:var(--navy); font-weight:500; white-space:nowrap; }
+.tag.urg { background:#fdeceb; color:var(--red); }
+.tag.clm { background:#fff5dd; color:#8a6400; }
+.det { border-top:1px solid var(--line); padding:10px 12px; display:none; }
+.card.open .det { display:block; }
+.info { white-space:pre-wrap; font-size:14px; background:#f8f9fb; border-radius:8px; padding:8px 10px; }
+h4 { margin:14px 0 6px; font-size:14px; color:var(--navy); }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+label { font-size:12px; color:var(--mut); display:block; }
+input, textarea, select { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+textarea { min-height:60px; }
+.btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.btn { flex:1; min-width:120px; border:0; border-radius:8px; padding:11px 8px; font:inherit; font-weight:600; background:var(--navy); color:#fff; }
+.btn.sec { background:#e8edf5; color:var(--navy); }
+.btn.gold { background:var(--gold); color:#1c2330; }
+.btn.warn { background:#fff; color:var(--red); border:1px solid #f0c9c5; }
+.btn:disabled { opacity:.5; }
+.sent { font-size:12px; color:var(--green); margin-top:4px; }
+.drv { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.drv:last-child { border-bottom:0; }
+.drv .btn { flex:none; min-width:0; padding:7px 12px; }
+.empty { text-align:center; color:var(--mut); padding:40px 0; }
+#toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:rgba(20,28,40,.92); color:#fff; padding:9px 16px; border-radius:20px; font-size:14px; display:none; z-index:9; max-width:90%; }
+#msg { padding:30px 16px; text-align:center; color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <div class="t">SkyLine 派單 <small id="me"></small></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="list"><div id="msg">載入中...</div></main>
+<div id="toast"></div>
+<script>
+const CFG = {
+  LIFF_ID: '2013040611-NNU3cq8X',
+  API: 'https://script.google.com/macros/s/AKfycbzF0k6t6fFSn3e2Auj53wt-Z5sLJk1AggkECF-so6Ti0w_SjMt5wr-PIPJbSR9ByUg/exec'
+};
+const TABS = ['待報價', '已報價', '待派車', '已派車', '已完成'];
+let ORDERS = [], DRIVERS = null, TAB = '待報價', OPEN = new URLSearchParams(location.search).get('o') || '';
+const TEXTS = {};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 2200); }
+
+async function api(op, extra) {
+  const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: 'disp', op, accessToken: liff.getAccessToken() }, extra || {})) });
+  return r.json();
+}
+
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('已複製');
+}
+
+function when(o) {
+  const d = String(o.date || '').replace(/-/g, '/');
+  const t = new Date(d + ' ' + (o.time || '00:00'));
+  return isNaN(t) ? null : t;
+}
+function md(o) { const t = when(o); return t ? (t.getMonth() + 1) + '/' + t.getDate() + ' (' + '日一二三四五六'[t.getDay()] + ')' : o.date; }
+function urgent(o) { const t = when(o); return t && t - Date.now() < 864e5 && t - Date.now() > -36e5; }
+
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map(k => {
+    const n = ORDERS.filter(o => o.status === k).length;
+    return '<button class="' + (k === TAB ? 'on' : '') + '" data-t="' + k + '">' + k + (n ? '<b>' + n + '</b>' : '') + '</button>';
+  }).join('');
+}
+
+function render() {
+  renderTabs();
+  const list = ORDERS.filter(o => o.status === TAB).sort((a, b) => (when(a) || 0) - (when(b) || 0));
+  if (!list.length) { $('#list').innerHTML = '<div class="empty">這裡目前沒有單</div>'; return; }
+  $('#list').innerHTML = list.map(card).join('');
+}
+
+function card(o) {
+  const tags = [];
+  if (urgent(o)) tags.push('<span class="tag urg">24h 內</span>');
+  if (o.claims.length && !o.drvUid) tags.push('<span class="tag clm">喊單 ' + o.claims.length + '</span>');
+  const route = o.service === '接機' ? (o.flight + ' → ' + o.to) : (o.from + ' → ' + (o.service === '送機' ? o.to + ' ' + o.flight : o.to));
+  return '<div class="card' + (OPEN === o.no ? ' open' : '') + '" id="c_' + o.no + '">' +
+    '<div class="sum" data-open="' + o.no + '"><div class="r1"><span>' + md(o) + ' ' + esc(o.time) + ' ' + esc(o.service) + '</span><span>' + tags.join(' ') + ' <span class="tag">' + esc(o.no) + '</span></span></div>' +
+    '<div class="r2">' + esc(route) + '</div>' +
+    '<div class="r2">' + esc(o.name) + ' | ' + esc(o.adults) + ' 大' + (Number(o.kids) ? ' ' + esc(o.kids) + ' 小' : '') + ' | 行李 ' + esc(o.big || 0) + ' 大 ' + esc(o.small || 0) + ' 小 | ' + esc(o.car) +
+    (o.price ? ' | 客收 $' + esc(o.price) : '') + (o.drv ? ' | ' + esc(o.drv) : '') + '</div></div>' +
+    '<div class="det">' + (OPEN === o.no ? detail(o) : '') + '</div></div>';
+}
+
+function detail(o) {
+  const info = [
+    '單號: ' + o.no + ' (' + o.status + ')',
+    o.service + ' ' + md(o) + ' ' + o.time + (o.flight ? ' | 班機 ' + o.flight + (o.flightTime ? ' ' + o.flightTime : '') : ''),
+    '上車: ' + o.from, '下車: ' + o.to,
+    '姓名: ' + o.name + ' | 電話: ' + o.phone,
+    '人數: ' + o.adults + ' 大' + (Number(o.kids) ? ' ' + o.kids + ' 小' : '') + (o.childSeat ? ' (' + o.childSeat + ')' : ''),
+    '行李: ' + (o.big || 0) + ' 大 ' + (o.small || 0) + ' 小' + (o.special ? ' (' + o.special + ')' : ''),
+    '車款: ' + o.car + (o.note ? '\n備註: ' + o.note : '')
+  ].join('\n');
+  const T = TEXTS[o.no] || {};
+  const sent = k => o.sent && o.sent[k] ? '<div class="sent">已代傳 ' + esc(o.sent[k]) + '</div>' : '';
+  let h = '<div class="info">' + esc(info) + '</div>';
+
+  // 報價
+  h += '<h4>報價</h4><div class="grid">' +
+    '<div><label>客收</label><input inputmode="numeric" id="p_' + o.no + '" value="' + esc(o.price) + '"></div>' +
+    '<div><label>回金</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
+    '<div><label>報價車款</label><input id="q_' + o.no + '" value="' + esc(o.qcar || o.car) + '"></div>' +
+    '<div><label>給客人的備註</label><input id="m_' + o.no + '" value="' + esc(o.memo) + '"></div></div>' +
+    '<div class="btns"><button class="btn" data-act="quote" data-no="' + o.no + '">儲存報價</button></div>';
+  if (o.price) {
+    h += '<div class="btns"><button class="btn sec" data-act="copy" data-k="quote" data-no="' + o.no + '">複製報價</button>' +
+      '<button class="btn sec" data-act="send" data-to="customer" data-k="quote" data-no="' + o.no + '">機器人傳給客人</button></div>' + sent('customer:quote') +
+      '<div class="btns"><button class="btn gold" data-act="copy" data-k="sell" data-no="' + o.no + '">複製求售文</button></div>';
+  }
+
+  // 狀態
+  h += '<h4>狀態</h4><div class="btns">';
+  if (o.status === '待報價' || o.status === '已報價') h += '<button class="btn sec" data-act="status" data-s="待派車" data-no="' + o.no + '">客人已確認 → 待派車</button>';
+  if (o.status === '已派車') h += '<button class="btn sec" data-act="status" data-s="已完成" data-no="' + o.no + '">行程完成</button>';
+  if (o.status !== '已取消') h += '<button class="btn warn" data-act="status" data-s="已取消" data-no="' + o.no + '">取消訂單</button>';
+  if (o.status === '已取消' || o.status === '已完成') h += '<button class="btn sec" data-act="status" data-s="待派車" data-no="' + o.no + '">改回待派車</button>';
+  h += '</div>';
+
+  // 派車
+  h += '<h4>派車</h4>';
+  if (o.drvUid) {
+    h += '<div class="info">已指派: ' + esc(o.drv) + '</div>' +
+      '<div class="btns"><button class="btn sec" data-act="copy" data-k="cust" data-no="' + o.no + '">複製客人版派車單</button>' +
+      '<button class="btn sec" data-act="send" data-to="customer" data-k="cust" data-no="' + o.no + '">機器人傳給客人</button></div>' + sent('customer:cust') +
+      '<div class="btns"><button class="btn sec" data-act="copy" data-k="drv" data-no="' + o.no + '">複製司機版派車單</button>' +
+      '<button class="btn sec" data-act="send" data-to="driver" data-k="drv" data-no="' + o.no + '">機器人傳給司機</button></div>' + sent('driver:drv');
+    h += '<div class="btns"><button class="btn warn" data-act="pick" data-no="' + o.no + '">改派其他司機</button></div>';
+  } else {
+    if (o.claims.length) {
+      h += '<label>喊單司機</label>' + o.claims.map(c => '<div class="drv"><span>' + esc(c.name) + ' | ' + esc(c.plate) + ' ' + esc(c.car) + '</span>' +
+        '<button class="btn" data-act="assign" data-d="' + esc(c.uid) + '" data-no="' + o.no + '">指派</button></div>').join('');
+    }
+    h += '<div class="btns"><button class="btn sec" data-act="pick" data-no="' + o.no + '">從司機名單指派</button></div>';
+  }
+  h += '<div id="pick_' + o.no + '"></div>';
+  return h;
+}
+
+function pickBox(no) {
+  const box = $('#pick_' + no);
+  box.innerHTML = '<input id="s_' + no + '" placeholder="搜尋姓名、車牌、地區"><div id="dl_' + no + '"></div>';
+  const draw = () => {
+    const q = ($('#s_' + no).value || '').trim().toLowerCase();
+    const arr = (DRIVERS || []).filter(d => !q || [d.name, d.plate, d.area, d.car, d.label].join(' ').toLowerCase().includes(q)).slice(0, 30);
+    $('#dl_' + no).innerHTML = arr.length ? arr.map(d => '<div class="drv"><span>' + esc(d.label || d.name) + '<br><small style="color:#6b7380">' + esc(d.plate) + ' | ' + esc(d.phone) + '</small></span>' +
+      '<button class="btn" data-act="assign" data-d="' + esc(d.uid) + '" data-no="' + no + '">指派</button></div>').join('') : '<div class="empty" style="padding:12px">找不到司機 (只列出已綁定車卡的司機)</div>';
+  };
+  $('#s_' + no).addEventListener('input', draw);
+  draw();
+}
+
+function find(no) { return ORDERS.find(o => o.no === no); }
+function replace(o) { const i = ORDERS.findIndex(x => x.no === o.no); if (i >= 0) { o.claims = o.claims || []; ORDERS[i] = o; } }
+
+async function loadTexts(no) {
+  const r = await api('texts', { no });
+  if (r.ok) TEXTS[no] = r;
+  return TEXTS[no] || {};
+}
+
+document.addEventListener('click', async e => {
+  const tb = e.target.closest('[data-t]');
+  if (tb) { TAB = tb.dataset.t; OPEN = ''; render(); window.scrollTo(0, 0); return; }
+  const op = e.target.closest('[data-open]');
+  if (op) { OPEN = OPEN === op.dataset.open ? '' : op.dataset.open; render(); if (OPEN) $('#c_' + OPEN).scrollIntoView({ block: 'start' }); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const no = b.dataset.no, act = b.dataset.act;
+  b.disabled = true;
+  try {
+    if (act === 'quote') {
+      const r = await api('quote', { no, price: $('#p_' + no).value, rebate: $('#r_' + no).value, car: $('#q_' + no).value, memo: $('#m_' + no).value });
+      if (!r.ok) return toast(r.error);
+      r.order.claims = r.order.claims || []; replace(r.order);
+      TEXTS[no] = Object.assign(TEXTS[no] || {}, { quote: r.quote, sell: r.sell });
+      render(); toast('報價已儲存');
+    } else if (act === 'copy') {
+      const T = TEXTS[no] && TEXTS[no][b.dataset.k] ? TEXTS[no] : await loadTexts(no);
+      if (!T[b.dataset.k]) return toast('還沒有內容');
+      await copy(T[b.dataset.k]);
+    } else if (act === 'send') {
+      const T = TEXTS[no] && TEXTS[no][b.dataset.k] ? TEXTS[no] : await loadTexts(no);
+      const who = b.dataset.to === 'driver' ? '司機' : '客人';
+      if (!confirm('確定由機器人傳給' + who + '?\n\n' + T[b.dataset.k])) return;
+      let r = await api('send', { no, to: b.dataset.to, kind: b.dataset.k, text: T[b.dataset.k] });
+      if (!r.ok && r.dup && confirm(r.error)) r = await api('send', { no, to: b.dataset.to, kind: b.dataset.k, text: T[b.dataset.k], force: 1 });
+      if (!r.ok) return toast(r.error || '沒有傳送');
+      const o = find(no); o.sent = o.sent || {}; o.sent[b.dataset.to + ':' + b.dataset.k] = '剛剛';
+      render(); toast('已傳給' + who);
+    } else if (act === 'status') {
+      if (b.dataset.s === '已取消' && !confirm('確定取消 ' + no + '?')) return;
+      const r = await api('status', { no, status: b.dataset.s });
+      if (!r.ok) return toast(r.error);
+      find(no).status = b.dataset.s; OPEN = ''; render(); toast('已改為' + b.dataset.s);
+    } else if (act === 'pick') {
+      if (!DRIVERS) { const r = await api('drivers'); DRIVERS = r.ok ? r.drivers : []; }
+      pickBox(no);
+    } else if (act === 'assign') {
+      const o = find(no);
+      if (o.drvUid && o.drvUid !== b.dataset.d) {
+        if (!confirm('這張已指派給 ' + o.drv + '，要改派嗎?')) return;
+        await api('unassign', { no });
+      }
+      const r = await api('assign', { no, drvUid: b.dataset.d });
+      if (!r.ok) return toast(r.error);
+      r.order.claims = r.order.claims || []; replace(r.order);
+      TEXTS[no] = Object.assign(TEXTS[no] || {}, { cust: r.cust, drv: r.drv });
+      TAB = '已派車'; OPEN = no; render(); toast('已指派');
+      $('#c_' + no).scrollIntoView({ block: 'start' });
+    }
+  } catch (err) { toast('連線失敗，請再試一次'); }
+  finally { b.disabled = false; }
+});
+
+async function load() {
+  const r = await api('list');
+  if (!r.ok) { $('#list').innerHTML = '<div id="msg">' + esc(r.error) + '</div>'; return; }
+  ORDERS = r.orders; $('#me').textContent = r.me || '';
+  if (OPEN) { const o = find(OPEN); if (o) TAB = o.status; }
+  render();
+  if (OPEN && $('#c_' + OPEN)) $('#c_' + OPEN).scrollIntoView({ block: 'start' });
+}
+
+liff.init({ liffId: CFG.LIFF_ID }).then(() => {
+  if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
+  load();
+}).catch(e => { $('#list').innerHTML = '<div id="msg">請從 LINE 開啟派單頁</div>'; });
+</script>
+</body>
+</html>
