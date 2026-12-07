@@ -45,21 +45,250 @@ textarea { min-height:60px; }
 .empty { text-align:center; color:var(--mut); padding:40px 0; }
 #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:rgba(20,28,40,.92); color:#fff; padding:9px 16px; border-radius:20px; font-size:14px; display:none; z-index:9; max-width:90%; }
 #msg { padding:30px 16px; text-align:center; color:var(--mut); }
+.help nav { position:sticky; top:86px; z-index:5; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:6px; overflow-x:auto; padding:8px 10px; }
+.help nav a { flex:none; font-size:13px; color:var(--navy); text-decoration:none; background:#eef2f8; padding:5px 11px; border-radius:14px; }
+.help main { padding:12px 12px 60px; max-width:720px; margin:0 auto; }
+.help section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; scroll-margin-top:56px; }
+.help h2 { font-size:16px; color:var(--navy); margin:0 0 8px; padding-left:8px; border-left:4px solid var(--gold); }
+.help h3 { font-size:14px; margin:14px 0 4px; color:var(--navy); }
+.help p { margin:6px 0; }
+.help ol, .help ul { margin:6px 0; padding-left:22px; }
+.help li { margin:3px 0; }
+.help .flow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
+.help .flow span { background:#eef2f8; color:var(--navy); padding:4px 9px; border-radius:8px; }
+.help .flow i { color:var(--gold); font-style:normal; font-weight:700; }
+.help code { background:#f3f0e6; color:#5a4300; padding:1px 6px; border-radius:5px; font-size:13px; font-family:inherit; }
+.help .btnl { display:inline-block; background:var(--navy); color:#fff; font-size:12px; padding:1px 8px; border-radius:6px; white-space:nowrap; }
+.help .btnl.sec { background:#e8edf5; color:var(--navy); }
+.help .tip { background:#fff8e6; border-left:4px solid var(--gold); padding:8px 10px; border-radius:6px; font-size:14px; margin:8px 0; }
+.help .warn { background:#fdeceb; border-left:4px solid var(--red); padding:8px 10px; border-radius:6px; font-size:14px; margin:8px 0; }
+.help table { width:100%; border-collapse:collapse; font-size:14px; margin:6px 0; }
+.help td, .help th { border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; vertical-align:top; }
+.help th { color:var(--mut); font-weight:500; font-size:12px; }
+.help .lnk { display:block; text-align:center; background:var(--navy); color:#fff; text-decoration:none; padding:11px; border-radius:8px; font-weight:600; margin-top:8px; }
+.help main, .help .hm { padding:0; }
+.help nav a { cursor:pointer; }
+.help section { scroll-margin-top:140px; }
+.hdr-bot { width:28px; height:28px; border-radius:50%; background:#fff; vertical-align:middle; margin-right:6px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="t">SkyLine 派單 <span><a href="help.html" style="color:#fff;font-size:12px;font-weight:400;margin-right:8px">說明</a><small id="me"></small></span></div>
+  <div class="t"><span><img class="hdr-bot" src="bot.png" alt="">SkyLine 派單</span> <small id="me"></small></div>
   <div class="tabs" id="tabs"></div>
 </header>
 <main id="list"><div id="msg">載入中...</div></main>
 <div id="toast"></div>
+<template id="helpTpl"><div class="help"><nav>
+  <a data-jump="overview">總覽</a>
+  <a data-jump="customer">客人訂車</a>
+  <a data-jump="private">私人 LINE 訂單</a>
+  <a data-jump="group">群組機器人</a>
+  <a data-jump="page">派單頁</a>
+  <a data-jump="driver">司機喊單</a>
+  <a data-jump="viol">違規與禁派</a>
+  <a data-jump="roster">司機名冊</a>
+  <a data-jump="daily">每日運營</a>
+  <a data-jump="faq">常見問題</a>
+</nav>
+<div class="hm">
+
+<section id="overview">
+  <h2>一張單怎麼跑完</h2>
+  <div class="flow">
+    <span>客人填表單</span><i>→</i><span>群組通知</span><i>→</i><span>報價</span><i>→</i><span>客人回「確認」</span><i>→</i><span>求售 / 司機喊單</span><i>→</i><span>指派司機</span><i>→</i><span>傳派車單</span><i>→</i><span>行程完成</span>
+  </div>
+  <h3>系統有三個部分</h3>
+  <table>
+    <tr><th>部分</th><th>誰用</th><th>做什麼</th></tr>
+    <tr><td>SkyLine 官方帳號 + 訂車表單</td><td>客人</td><td>填訂車資料，收報價和派車單</td></tr>
+    <tr><td>SkyLine 司機回報平台</td><td>司機</td><td>綁定車卡、傳單號喊單、收派車單</td></tr>
+    <tr><td>群組「SkyLine 機器人助理」+ 派單頁</td><td>羨天</td><td>收通知、報價、派車、管理司機</td></tr>
+  </table>
+  <p>每張單都有一個 <b>單號</b>，格式是 S + 4 碼 (例如 <code>S7KQ2</code>)。報價、求售、喊單、違規回報都用這個單號對應。</p>
+</section>
+
+<section id="customer">
+  <h2>客人怎麼訂車</h2>
+  <ol>
+    <li>客人在 SkyLine 官方帳號打開 <b>訂車表單</b>，填服務 (接機 / 送機)、日期時間、航班、人數、行李、地址。</li>
+    <li>送出後，表單會自動在聊天室傳一則「【SkyLine 訂車單】」，機器人回覆「已收到您的訂車資料 (單號 ...)」。</li>
+    <li>客人就知道訂單成功送出了，接著等你報價。</li>
+  </ol>
+  <p>訂車表單連結 (可以直接傳給客人):<br><code>https://liff.line.me/2013040611-AoZDW6Hz</code></p>
+  <div class="tip">來回程請客人分兩張填 (去程一張、回程一張)，兩張各自有單號，分開報價和派車。</div>
+</section>
+
+<section id="private">
+  <h2>客人用私人 LINE 找你訂車</h2>
+  <h3>做法 1 (建議): 請客人自己填表單</h3>
+  <ol>
+    <li>把訂車表單連結傳給客人: <code>https://liff.line.me/2013040611-AoZDW6Hz</code></li>
+    <li>客人填完後，訂單會進系統，之後報價、派車單都可以用 <span class="btnl">機器人傳給客人</span>。</li>
+  </ol>
+  <h3>做法 2: 客人不想填，你幫他填</h3>
+  <ol>
+    <li>你自己打開同一個表單，把客人的資料填進去 (姓名、電話填客人的)。</li>
+    <li>訂單一樣會進派單頁，可以報價、派車。</li>
+    <li>但這張單綁的是 <b>你的 LINE</b>，機器人沒辦法傳給客人。報價和客人版派車單請按 <span class="btnl sec">複製</span>，再貼到私人 LINE 傳給客人。</li>
+  </ol>
+  <div class="warn">做法 2 的單不要按「機器人傳給客人」，不然會傳到你自己的 LINE。</div>
+</section>
+
+<section id="group">
+  <h2>群組機器人會通知什麼</h2>
+  <p>機器人「SkyLine 派單助手」在群組「SkyLine 機器人助理」裡，只在需要你處理時才發訊息:</p>
+  <table>
+    <tr><th>通知</th><th>什麼時候</th></tr>
+    <tr><td>急單</td><td>客人送出的單，用車時間在 24 小時內，馬上通知</td></tr>
+    <tr><td>未報價提醒</td><td>訂單送出 30 分鐘還沒報價</td></tr>
+    <tr><td>司機喊單</td><td>司機在司機回報平台傳單號喊單，卡片上有 <span class="btnl">確認指派</span> <span class="btnl sec">略過</span></td></tr>
+    <tr><td>待辦彙整</td><td>每天 09:00、21:00，<b>有待報價 / 待派車才會發</b>，沒事不發</td></tr>
+    <tr><td>保險到期提醒</td><td>保險過期或 7 天內到期的司機喊單或被指派時，會用紅字提醒你人工確認</td></tr>
+  </table>
+  <h3>你可以在群組打的字</h3>
+  <table>
+    <tr><th>打這個</th><th>機器人會</th></tr>
+    <tr><td><code>派單</code></td><td>回派單頁連結，點了直接在 LINE 裡打開</td></tr>
+    <tr><td><code>違規 王小明 遲到</code></td><td>開違規回報卡片 (看「違規與禁派」)</td></tr>
+  </table>
+</section>
+
+<section id="page">
+  <h2>派單頁怎麼用</h2>
+  <p>在群組打 <code>派單</code>，點機器人回的連結打開。只有群組成員能打開。</p>
+  <h3>七個分頁</h3>
+  <table>
+    <tr><th>分頁</th><th>放什麼</th></tr>
+    <tr><td>待報價</td><td>客人剛送出、還沒報價的單</td></tr>
+    <tr><td>已報價</td><td>報過價，等客人回「確認」</td></tr>
+    <tr><td>待派車</td><td>客人確認了，要找司機</td></tr>
+    <tr><td>已派車</td><td>已指派司機，等出車</td></tr>
+    <tr><td>已完成</td><td>跑完的單</td></tr>
+    <tr><td>司機</td><td>司機名冊、違規紀錄、禁派、待改善司機清單</td></tr>
+    <tr><td>說明</td><td>就是這份使用說明</td></tr>
+  </table>
+  <p>點一張單就會展開，下面是每一步要按的按鈕。</p>
+
+  <h3>1. 報價</h3>
+  <ol>
+    <li>填 <b>客收金額</b> (必填)、<b>回金</b>、車型、備註 → 按 <span class="btnl">儲存報價</span>。</li>
+    <li>按 <span class="btnl">機器人傳給客人</span>，報價會用官方帳號傳給客人；或按 <span class="btnl sec">複製報價</span> 自己貼。</li>
+    <li>報價最後會請客人回覆「確認」。</li>
+  </ol>
+
+  <h3>2. 客人確認</h3>
+  <p>客人在官方帳號回「確認」後，按 <span class="btnl">客人已確認 → 待派車</span>。</p>
+
+  <h3>3. 找司機</h3>
+  <ul>
+    <li>按 <span class="btnl sec">複製求售文</span>，貼到外派群。求售文裡有單號，司機把單號傳到司機回報平台就算喊單。</li>
+    <li>有司機喊單時，單上會列出喊單的司機，按 <span class="btnl">指派</span>。群組卡片的 <span class="btnl">確認指派</span> 效果一樣。</li>
+    <li>想直接指定司機: 按 <span class="btnl sec">從司機名單指派</span>，搜尋姓名或車牌。</li>
+  </ul>
+
+  <h3>4. 傳派車單</h3>
+  <ul>
+    <li>客人版: <span class="btnl">機器人傳給客人</span> 或 <span class="btnl sec">複製客人版派車單</span></li>
+    <li>司機版: <span class="btnl">機器人傳給司機</span> 或 <span class="btnl sec">複製司機版派車單</span></li>
+  </ul>
+  <div class="tip">機器人傳送前會檢查是否已經傳過，同一份不會重複傳。傳過的會顯示綠色「已代傳 (時間)」。</div>
+
+  <h3>5. 收尾</h3>
+  <ul>
+    <li>跑完按 <span class="btnl">行程完成</span>。</li>
+    <li>客人取消按 <span class="btnl sec">取消訂單</span>。</li>
+    <li>要換司機按 <span class="btnl sec">改派其他司機</span>。</li>
+  </ul>
+</section>
+
+<section id="driver">
+  <h2>司機怎麼喊單、怎麼加入</h2>
+  <h3>喊單</h3>
+  <ol>
+    <li>司機在「SkyLine 司機回報平台」官方帳號傳單號 (例如 <code>S7KQ2</code>)，或直接貼整段求售文。</li>
+    <li>司機會收到「已收到喊單」，群組同時跳出喊單卡片。</li>
+    <li>你按 <span class="btnl">確認指派</span> 就完成指派。</li>
+  </ol>
+  <h3>新司機加入</h3>
+  <ol>
+    <li>請新司機加「SkyLine 司機回報平台」好友。</li>
+    <li>機器人會請他填車卡 (姓名、手機、車牌、車款、車色、座位數、地區、匯款帳號、緊急聯絡人)。</li>
+    <li>填完就自動綁定，可以開始喊單。</li>
+  </ol>
+  <div class="tip">原本就在平台的司機已經匯入名冊，<b>不用重新綁定</b>。他們下次傳訊息時系統會自動對上。</div>
+</section>
+
+<section id="viol">
+  <h2>司機違規與禁派</h2>
+  <h3>方法 1: 在群組打字</h3>
+  <p>格式: <code>違規</code> + 司機 (名字、車牌、車牌後 4 碼或單號，任一個) + 違規事項</p>
+  <ul>
+    <li><code>違規 王小明 洗客</code></li>
+    <li><code>違規 RFW-6660 遲到</code></li>
+    <li><code>違規 S7KQ2 回金</code> (用單號會自動找到這張單的司機)</li>
+  </ul>
+  <p>違規事項: <b>洗客 / 打瞌睡 / 遲到 / 未回金、回金逾時</b>。</p>
+  <p>機器人回卡片，三個按鈕:</p>
+  <ul>
+    <li><span class="btnl">確認記錄</span>: 記一筆違規</li>
+    <li><span class="btnl" style="background:var(--red)">記錄並禁派</span>: 記一筆，並且禁止這位司機喊單</li>
+    <li><span class="btnl sec">取消</span>: 不記錄</li>
+  </ul>
+  <p>同名的司機有好幾位時，機器人會先請你選是哪一位。</p>
+  <h3>方法 2: 派單頁「司機」分頁</h3>
+  <p>搜尋司機 → 點開看違規紀錄 → 按 <span class="btnl" style="background:#fff;color:var(--red);border:1px solid #f0c9c5">設為禁派</span> 或 <span class="btnl sec">解除禁派</span>。</p>
+  <div class="warn">禁派的司機傳單號會收到「這個帳號目前暫停接單」，不能喊單也不能被指派。後台名稱有「禁派」的司機已經自動標記。</div>
+</section>
+
+<section id="roster">
+  <h2>司機名冊與待改善清單</h2>
+  <ul>
+    <li>派單頁「司機」分頁可以搜尋姓名、車牌、手機、地區。</li>
+    <li>名單會把禁派和違規多的司機排在前面。</li>
+    <li>司機回報平台的後台名稱格式: <code>地區+座位數座+顏色+車款-保險到期日-姓名</code>，例如 <code>中壢7座黑SNA-11/14-劉守桓</code>。</li>
+    <li>系統從名稱讀保險到期日。司機補新保單後，請把後台名稱的日期改掉，到期提醒才會停。</li>
+  </ul>
+  <h3>待改善司機</h3>
+  <p>「司機」分頁最上面的「待改善司機」是需要你確認的事 (例如缺證件、保險到期、重複帳號)。處理好按 <span class="btnl sec">已處理</span>，它就會從清單消失。</p>
+</section>
+
+<section id="daily">
+  <h2>每天這樣運營就好</h2>
+  <ol>
+    <li><b>看到急單或未報價通知</b> → 打開派單頁「待報價」，填價格，用機器人傳給客人。</li>
+    <li><b>客人回確認</b> → 按「客人已確認 → 待派車」，複製求售文貼到外派群。</li>
+    <li><b>群組跳出喊單卡片</b> → 按「確認指派」。</li>
+    <li><b>指派後</b> → 傳客人版、司機版派車單。</li>
+    <li><b>09:00 / 21:00 待辦彙整</b> → 照清單把沒處理的單清掉。</li>
+    <li><b>司機出問題</b> → 群組打「違規 ...」記錄。</li>
+    <li><b>行程跑完</b> → 按「行程完成」。</li>
+  </ol>
+  <div class="tip">省訊息費: 機器人回覆群組指令不花錢，主動推播才算則數。所以機器人只在需要處理時才通知，沒事不會發。</div>
+</section>
+
+<section id="faq">
+  <h2>常見問題</h2>
+  <h3>派單頁打不開?</h3>
+  <p>不要用 Chrome 捷徑開。在群組打 <code>派單</code>，點機器人回的連結，會在 LINE 裡打開。</p>
+  <h3>派單頁顯示「這個帳號沒有派單權限」?</h3>
+  <p>只有「SkyLine 機器人助理」群組的成員能用。請先確認你用的是在群組裡的 LINE 帳號。</p>
+  <h3>客人說不知道有沒有訂成功?</h3>
+  <p>送出表單後，客人的聊天室會有一則「已收到您的訂車資料 (單號 ...)」。看到單號就是成功了。</p>
+  <h3>司機說喊單沒反應?</h3>
+  <p>請他確認傳的是正確單號 (S + 4 碼)，並且是傳到「SkyLine 司機回報平台」。如果他被禁派了，會收到暫停接單的訊息。</p>
+  <h3>系統有問題?</h3>
+  <p>截圖丟到「SkyLine 機器人助理」群組。</p>
+</section>
+
+</div></div></template>
+
 <script>
 const CFG = {
   LIFF_ID: '2013040611-NNU3cq8X',
   API: 'https://script.google.com/macros/s/AKfycbzF0k6t6fFSn3e2Auj53wt-Z5sLJk1AggkECF-so6Ti0w_SjMt5wr-PIPJbSR9ByUg/exec'
 };
-const TABS = ['待報價', '已報價', '待派車', '已派車', '已完成', '司機'];
+const TABS = ['待報價', '已報價', '待派車', '已派車', '已完成', '司機', '說明'];
 let DRV = null, DQ = '', DOPEN = '', ISS = null;
 let ORDERS = [], DRIVERS = null, TAB = '待報價', OPEN = new URLSearchParams(location.search).get('o') || '';
 const TEXTS = {};
@@ -90,7 +319,7 @@ function urgent(o) { const t = when(o); return t && t - Date.now() < 864e5 && t 
 
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(k => {
-    const n = k === '司機' ? 0 : ORDERS.filter(o => o.status === k).length;
+    const n = (k === '司機' || k === '說明') ? 0 : ORDERS.filter(o => o.status === k).length;
     return '<button class="' + (k === TAB ? 'on' : '') + '" data-t="' + k + '">' + k + (n ? '<b>' + n + '</b>' : '') + '</button>';
   }).join('');
 }
@@ -98,6 +327,7 @@ function renderTabs() {
 function render() {
   renderTabs();
   if (TAB === '司機') return renderDrivers();
+  if (TAB === '說明') { $('#list').innerHTML = $('#helpTpl').innerHTML; return; }
   const list = ORDERS.filter(o => o.status === TAB).sort((a, b) => (when(a) || 0) - (when(b) || 0));
   if (!list.length) { $('#list').innerHTML = '<div class="empty">這裡目前沒有單</div>'; return; }
   $('#list').innerHTML = list.map(card).join('');
@@ -224,6 +454,8 @@ async function loadTexts(no) {
 }
 
 document.addEventListener('click', async e => {
+  const hj = e.target.closest('[data-jump]');
+  if (hj) { const s = document.getElementById(hj.dataset.jump); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const dop = e.target.closest('[data-dopen]');
   if (dop) { DOPEN = DOPEN === dop.dataset.dopen ? '' : dop.dataset.dopen; renderDrivers(); return; }
   const ib = e.target.closest('[data-iss]');
