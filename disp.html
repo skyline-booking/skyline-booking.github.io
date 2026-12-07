@@ -383,6 +383,13 @@ document.addEventListener('change', e => {
   }
 });
 
+function sumLine(o) {
+  const a = Number(o.adults) || 0, k = Number(o.kids) || 0, b = Number(o.big) || 0, s = Number(o.small) || 0;
+  return [o.name, a || k ? (a ? a + ' 大' : '') + (k ? ' ' + k + ' 小' : '') : '',
+    b || s ? '行李' + (b ? ' ' + b + ' 大' : '') + (s ? ' ' + s + ' 小' : '') : '',
+    o.qcar || o.car, o.price ? (o.pay === '匯款' ? '客下匯 $' : '客收 $') + o.price : '', o.drv].filter(x => String(x || '').trim()).join(' | ');
+}
+
 function card(o) {
   const tags = [];
   if (urgent(o)) tags.push('<span class="tag urg">24h 內</span>');
@@ -392,8 +399,7 @@ function card(o) {
     (o.status === '待派車' ? '<label class="pick"><input type="checkbox" data-pick="' + o.no + '"' + (PICK.has(o.no) ? ' checked' : '') + '> 勾選要求售</label>' : '') +
     '<div class="sum" data-open="' + o.no + '"><div class="r1"><span>' + md(o) + ' ' + esc(o.time) + ' ' + esc(o.service) + '</span><span>' + tags.join(' ') + ' <span class="tag">' + esc(o.no) + '</span></span></div>' +
     '<div class="r2">' + esc(route) + '</div>' +
-    '<div class="r2">' + esc(o.name) + ' | ' + esc(o.adults) + ' 大' + (Number(o.kids) ? ' ' + esc(o.kids) + ' 小' : '') + ' | 行李 ' + esc(o.big || 0) + ' 大 ' + esc(o.small || 0) + ' 小 | ' + esc(o.car) +
-    (o.price ? ' | 客收 $' + esc(o.price) : '') + (o.drv ? ' | ' + esc(o.drv) : '') + '</div></div>' +
+    '<div class="r2">' + esc(sumLine(o)) + '</div></div>' +
     '<div class="det">' + (OPEN === o.no ? detail(o) : '') + '</div></div>';
 }
 
