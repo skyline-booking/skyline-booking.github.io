@@ -60,7 +60,7 @@ const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbzF0k6t6fFSn3e2Auj53wt-Z5sLJk1AggkECF-so6Ti0w_SjMt5wr-PIPJbSR9ByUg/exec'
 };
 const TABS = ['待報價', '已報價', '待派車', '已派車', '已完成', '司機'];
-let DRV = null, DQ = '', DOPEN = '';
+let DRV = null, DQ = '', DOPEN = '', ISS = null;
 let ORDERS = [], DRIVERS = null, TAB = '待報價', OPEN = new URLSearchParams(location.search).get('o') || '';
 const TEXTS = {};
 
@@ -186,11 +186,14 @@ function pickBox(no) {
 
 async function renderDrivers() {
   if (!DRV) { $('#list').innerHTML = '<div class="empty">載入司機名冊...</div>'; const r = await api('drvlist'); DRV = r.ok ? r.drivers : []; }
+  if (!ISS) { const r2 = await api('isslist'); ISS = r2.ok ? r2.list : []; }
   const q = DQ.trim().toLowerCase();
   const list = DRV.filter(d => !q || [d.title, d.name, d.plate, d.phone].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.status === '禁派') - (a.status === '禁派') || b.viol - a.viol).slice(0, 80);
   const box = '<input id="dq" placeholder="搜尋姓名、車牌、手機、地區" value="' + esc(DQ) + '" style="margin-bottom:8px">';
-  $('#list').innerHTML = box + (list.length ? list.map(d => {
+  const iss = ISS.length ? '<div class="card open"><div class="sum"><div class="r1"><span>待改善司機 (' + ISS.length + ')</span></div></div><div class="det">' +
+    ISS.map(it => '<div class="drv"><span>' + esc(it.text) + '</span><button class="btn sec" data-iss="' + it.row + '">已處理</button></div>').join('') + '</div></div>' : '';
+  $('#list').innerHTML = iss + box + (list.length ? list.map(d => {
     const tag = d.status === '禁派' ? '<span class="tag urg">禁派</span>' : (d.status === '已綁定' ? '' : '<span class="tag clm">' + esc(d.status) + '</span>');
     return '<div class="card' + (DOPEN === d.uid ? ' open' : '') + '"><div class="sum" data-dopen="' + esc(d.uid) + '"><div class="r1"><span>' + esc(d.title) + '</span><span>' + tag +
       (d.viol ? ' <span class="tag urg">違規 ' + d.viol + '</span>' : '') + '</span></div><div class="r2">' + esc(d.phone) + (d.reason ? ' | ' + esc(d.reason) : '') + '</div></div>' +
@@ -223,6 +226,13 @@ async function loadTexts(no) {
 document.addEventListener('click', async e => {
   const dop = e.target.closest('[data-dopen]');
   if (dop) { DOPEN = DOPEN === dop.dataset.dopen ? '' : dop.dataset.dopen; renderDrivers(); return; }
+  const ib = e.target.closest('[data-iss]');
+  if (ib) {
+    ib.disabled = true;
+    const r = await api('issdone', { row: Number(ib.dataset.iss) });
+    if (!r.ok) { ib.disabled = false; return toast(r.error); }
+    ISS = ISS.filter(x => String(x.row) !== ib.dataset.iss); renderDrivers(); toast('已處理'); return;
+  }
   const bb = e.target.closest('[data-ban]');
   if (bb) {
     const ban = bb.dataset.ban === '1', d = DRV.find(x => x.uid === bb.dataset.uid);
