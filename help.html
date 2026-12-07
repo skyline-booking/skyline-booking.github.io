@@ -44,7 +44,7 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
   <a href="#overview">總覽</a>
   <a href="#customer">客人訂車</a>
   <a href="#private">私人 LINE 訂單</a>
-  <a href="#group">群組機器人</a>
+  <a href="#group">機器人助理群組</a>
   <a href="#page">派單頁</a>
   <a href="#driver">司機喊單</a>
   <a href="#viol">違規與禁派</a>
@@ -57,14 +57,14 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
 <section id="overview">
   <h2>一張單怎麼跑完</h2>
   <div class="flow">
-    <span>客人填表單</span><i>→</i><span>群組通知</span><i>→</i><span>報價</span><i>→</i><span>客人回「確認」</span><i>→</i><span>求售 / 司機喊單</span><i>→</i><span>指派司機</span><i>→</i><span>傳派車單</span><i>→</i><span>行程完成</span>
+    <span>客人填表單</span><i>→</i><span>機器人助理群組通知</span><i>→</i><span>報價</span><i>→</i><span>客人回「確認」</span><i>→</i><span>求售 / 司機喊單</span><i>→</i><span>指派司機</span><i>→</i><span>傳派車單</span><i>→</i><span>行程完成</span>
   </div>
   <h3>系統有三個部分</h3>
   <table>
     <tr><th>部分</th><th>誰用</th><th>做什麼</th></tr>
     <tr><td>SkyLine 官方帳號 + 訂車表單</td><td>客人</td><td>填訂車資料，收報價和派車單</td></tr>
     <tr><td>SkyLine 司機回報平台</td><td>司機</td><td>綁定車卡、傳單號喊單、收派車單</td></tr>
-    <tr><td>群組「SkyLine 機器人助理」+ 派單頁</td><td>羨天</td><td>收通知、報價、派車、管理司機</td></tr>
+    <tr><td>「SkyLine 機器人助理」群組 (機器人、Nicole、羨天共同群組) + 派單頁</td><td>羨天</td><td>收通知、報價、派車、管理司機</td></tr>
   </table>
   <p>每張單都有一個 <b>單號</b>，格式是 S + 4 碼 (例如 <code>S7KQ2</code>)。報價、求售、喊單、違規回報都用這個單號對應。</p>
 </section>
@@ -97,8 +97,8 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
 </section>
 
 <section id="group">
-  <h2>群組機器人會通知什麼</h2>
-  <p>機器人「SkyLine 派單助手」在群組「SkyLine 機器人助理」裡，只在需要你處理時才發訊息:</p>
+  <h2>機器人助理群組會通知什麼</h2>
+  <p>機器人「SkyLine 派單助手」在「SkyLine 機器人助理」群組裡 (就是機器人、Nicole、羨天的共同群組，以下簡稱「機器人助理群組」)，只在需要你處理時才發訊息:</p>
   <table>
     <tr><th>通知</th><th>什麼時候</th></tr>
     <tr><td>急單</td><td>客人送出的單，用車時間在 24 小時內，馬上通知</td></tr>
@@ -107,7 +107,7 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
     <tr><td>待辦彙整</td><td>每天 09:00、21:00，<b>有待報價 / 待派車才會發</b>，沒事不發</td></tr>
     <tr><td>保險到期提醒</td><td>保險過期或 7 天內到期的司機喊單或被指派時，會用紅字提醒你人工確認</td></tr>
   </table>
-  <h3>你可以在群組打的字</h3>
+  <h3>你可以在機器人助理群組打的字</h3>
   <table>
     <tr><th>打這個</th><th>機器人會</th></tr>
     <tr><td><code>派單</code></td><td>回派單頁連結，點了直接在 LINE 裡打開</td></tr>
@@ -117,7 +117,7 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
 
 <section id="page">
   <h2>派單頁怎麼用</h2>
-  <p>在群組打 <code>派單</code>，點機器人回的連結打開。只有群組成員能打開。</p>
+  <p>在機器人助理群組打 <code>派單</code>，點機器人回的連結打開。只有機器人助理群組的成員能打開。</p>
   <h3>七個分頁</h3>
   <table>
     <tr><th>分頁</th><th>放什麼</th></tr>
@@ -144,7 +144,7 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
   <h3>3. 找司機</h3>
   <ul>
     <li>按 <span class="btnl sec">複製求售文</span>，貼到外派群。求售文裡有單號，司機把單號傳到司機回報平台就算喊單。</li>
-    <li>有司機喊單時，單上會列出喊單的司機，按 <span class="btnl">指派</span>。群組卡片的 <span class="btnl">確認指派</span> 效果一樣。</li>
+    <li>有司機喊單時，單上會列出喊單的司機，按 <span class="btnl">指派</span>。機器人助理群組卡片的 <span class="btnl">確認指派</span> 效果一樣。</li>
     <li>想直接指定司機: 按 <span class="btnl sec">從司機名單指派</span>，搜尋姓名或車牌。</li>
   </ul>
 
@@ -168,7 +168,7 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
   <h3>喊單</h3>
   <ol>
     <li>司機在「SkyLine 司機回報平台」官方帳號傳單號 (例如 <code>S7KQ2</code>)，或直接貼整段求售文。</li>
-    <li>司機會收到「已收到喊單」，群組同時跳出喊單卡片。</li>
+    <li>司機會收到「已收到喊單」，機器人助理群組同時跳出喊單卡片。</li>
     <li>你按 <span class="btnl">確認指派</span> 就完成指派。</li>
   </ol>
   <h3>新司機加入</h3>
@@ -182,7 +182,7 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
 
 <section id="viol">
   <h2>司機違規與禁派</h2>
-  <h3>方法 1: 在群組打字</h3>
+  <h3>方法 1: 在機器人助理群組打字</h3>
   <p>格式: <code>違規</code> + 司機 (名字、車牌、車牌後 4 碼或單號，任一個) + 違規事項</p>
   <ul>
     <li><code>違規 王小明 洗客</code></li>
@@ -219,21 +219,21 @@ th { color:var(--mut); font-weight:500; font-size:12px; }
   <ol>
     <li><b>看到急單或未報價通知</b> → 打開派單頁「待報價」，填價格，用機器人傳給客人。</li>
     <li><b>客人回確認</b> → 按「客人已確認 → 待派車」，複製求售文貼到外派群。</li>
-    <li><b>群組跳出喊單卡片</b> → 按「確認指派」。</li>
+    <li><b>機器人助理群組跳出喊單卡片</b> → 按「確認指派」。</li>
     <li><b>指派後</b> → 傳客人版、司機版派車單。</li>
     <li><b>09:00 / 21:00 待辦彙整</b> → 照清單把沒處理的單清掉。</li>
-    <li><b>司機出問題</b> → 群組打「違規 ...」記錄。</li>
+    <li><b>司機出問題</b> → 在機器人助理群組打「違規 ...」記錄。</li>
     <li><b>行程跑完</b> → 按「行程完成」。</li>
   </ol>
-  <div class="tip">省訊息費: 機器人回覆群組指令不花錢，主動推播才算則數。所以機器人只在需要處理時才通知，沒事不會發。</div>
+  <div class="tip">省訊息費: 機器人回覆機器人助理群組的指令不花錢，主動推播才算則數。所以機器人只在需要處理時才通知，沒事不會發。</div>
 </section>
 
 <section id="faq">
   <h2>常見問題</h2>
   <h3>派單頁打不開?</h3>
-  <p>不要用 Chrome 捷徑開。在群組打 <code>派單</code>，點機器人回的連結，會在 LINE 裡打開。</p>
+  <p>不要用 Chrome 捷徑開。在機器人助理群組打 <code>派單</code>，點機器人回的連結，會在 LINE 裡打開。</p>
   <h3>派單頁顯示「這個帳號沒有派單權限」?</h3>
-  <p>只有「SkyLine 機器人助理」群組的成員能用。請先確認你用的是在群組裡的 LINE 帳號。</p>
+  <p>只有「SkyLine 機器人助理」群組的成員能用。請先確認你用的是在機器人助理群組裡的 LINE 帳號。</p>
   <h3>客人說不知道有沒有訂成功?</h3>
   <p>送出表單後，客人的聊天室會有一則「已收到您的訂車資料 (單號 ...)」。看到單號就是成功了。</p>
   <h3>司機說喊單沒反應?</h3>
