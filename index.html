@@ -155,6 +155,13 @@
       <option>Toyota Alphard</option>
       <option>Lexus LM</option>
     </select>
+    <label class="f">付款方式 <b>*</b></label>
+    <select id="pay">
+      <option value="">請選擇</option>
+      <option>現金付司機</option>
+      <option>匯款</option>
+      <option>LINE Pay / 街口</option>
+    </select>
     <label class="f">乘車人姓名 <b>*</b></label>
     <input id="name" autocomplete="name">
     <label class="f">乘車人電話 <b>*</b></label>
@@ -292,7 +299,7 @@ function collect() {
   const o = { service: svc, name: half($('name').value), phone: half($('phone').value),
     adults: nums.adults, kids: nums.kids, seats: nums.seats, boosters: nums.boosters,
     bigBags: nums.bigBags, smallBags: nums.smallBags, bagSize: sp($('bagSize').value), specialBags: sp($('special').value),
-    car: $('car').value.startsWith('不指定 (') ? '不指定' : $('car').value, note: sp($('note').value) };
+    car: $('car').value.startsWith('不指定 (') ? '不指定' : $('car').value, pay: $('pay').value, note: sp($('note').value) };
   o.flight = svc === '接送' ? '' : half($('flight').value).toUpperCase().replace(/\s+/g, '');
   o.flightDate = svc === '接送' ? '' : $('fdate').value;
   if (svc === '送機') { o.date = $('dropDate').value; o.time = timeVal('pickTime'); o.flightTime = timeVal('depTime'); }
@@ -334,6 +341,7 @@ function validate(o) {
   const addrOk = s => /[路街道巷弄號段]|飯店|酒店|旅館|旅店|民宿|大樓|車站|站|醫院|學校|大學|公司|中心|機場/.test(s) && s.length >= 5;
   if (svc !== '接機' && !addrOk(o.from)) mark($('from'), '上車地址請填到路名門牌或地標名稱');
   if (svc !== '送機' && !addrOk(o.to)) mark($('to'), '下車地址請填到路名門牌或地標名稱');
+  if (!o.pay) mark($('pay'), '付款方式');
   if (!o.name) mark($('name'), '姓名');
   if (o.phone.replace(/\D/g, '').length < 8) mark($('phone'), '電話');
   return bad;
@@ -350,6 +358,7 @@ function buildText(o) {
   L.push(`行李: ${o.bigBags || o.smallBags ? [o.bigBags ? o.bigBags + ' 大' : '', o.smallBags ? o.smallBags + ' 小' : ''].filter(Boolean).join(' ') : '無'}${o.bagSize ? ' (' + o.bagSize + ')' : ''}`);
   if (o.specialBags) L.push(`特殊行李: ${o.specialBags}`);
   L.push(`車款: ${o.car}`);
+  L.push(`付款: ${o.pay}`);
   if (o.note) L.push(`備註: ${o.note}`);
   return L.join('\n');
 }

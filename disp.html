@@ -111,7 +111,7 @@ textarea { min-height:60px; }
 <section id="customer">
   <h2>客人怎麼訂車</h2>
   <ol>
-    <li>客人在 SkyLine 官方帳號打開 <b>訂車表單</b>，填服務 (接機 / 送機)、日期時間、航班、人數、行李、地址。</li>
+    <li>客人在 SkyLine 官方帳號打開 <b>訂車表單</b>，填服務 (接機 / 送機)、日期時間、航班、人數、行李、地址和 <b>付款方式</b> (現金付司機 / 匯款 / LINE Pay、街口)。</li>
     <li>送出後，表單會自動在聊天室傳一則「【SkyLine 訂車單】」，機器人回覆「已收到您的訂車資料 (單號 ...)」。</li>
     <li>客人就知道訂單成功送出了，接著等你報價。</li>
   </ol>
@@ -151,6 +151,7 @@ textarea { min-height:60px; }
     <tr><th>打這個</th><th>機器人會</th></tr>
     <tr><td><code>派單</code></td><td>回派單頁連結，點了直接在 LINE 裡打開</td></tr>
     <tr><td><code>違規 王小明 遲到</code></td><td>開違規回報卡片 (看「違規與禁派」)</td></tr>
+    <tr><td><code>匯款帳號 822 中國信託 123456789012 戶名 王小明</code></td><td>設定給客人的匯款帳號。選「匯款」的客人，報價會自動附上。要改帳號再打一次</td></tr>
   </table>
 </section>
 
@@ -174,7 +175,7 @@ textarea { min-height:60px; }
   <ol>
     <li>填 <b>客收金額</b> (必填)、車型、備註 → 按 <span class="btnl">儲存報價</span>。</li>
     <li>按 <span class="btnl">機器人傳給客人</span>，報價會用官方帳號傳給客人；或按 <span class="btnl sec">複製報價</span> 自己貼。</li>
-    <li>報價最後會請客人回覆「確認」。</li>
+    <li>報價會寫客人選的付款方式；選「匯款」的會自動附上匯款帳號。報價最後會請客人回覆「確認」。</li>
   </ol>
 
   <h3>2. 客人確認</h3>
@@ -191,6 +192,7 @@ textarea { min-height:60px; }
   <p>指派司機後，在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>。回金會帶進司機版派車單，所以請先填回金再傳派車單。</p>
 
   <h3>5. 傳派車單</h3>
+  <p>派車單會寫付款方式。客人選「現金付司機」時，司機版會寫「向客人收 $金額」。</p>
   <ul>
     <li>客人版: <span class="btnl">機器人傳給客人</span> 或 <span class="btnl sec">複製客人版派車單</span></li>
     <li>司機版: <span class="btnl">機器人傳給司機</span> 或 <span class="btnl sec">複製司機版派車單</span></li>
