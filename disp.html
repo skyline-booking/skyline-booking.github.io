@@ -172,7 +172,7 @@ textarea { min-height:60px; }
 
   <h3>1. 報價</h3>
   <ol>
-    <li>填 <b>客收金額</b> (必填)、<b>回金</b>、車型、備註 → 按 <span class="btnl">儲存報價</span>。</li>
+    <li>填 <b>客收金額</b> (必填)、車型、備註 → 按 <span class="btnl">儲存報價</span>。</li>
     <li>按 <span class="btnl">機器人傳給客人</span>，報價會用官方帳號傳給客人；或按 <span class="btnl sec">複製報價</span> 自己貼。</li>
     <li>報價最後會請客人回覆「確認」。</li>
   </ol>
@@ -187,14 +187,17 @@ textarea { min-height:60px; }
     <li>想直接指定司機: 按 <span class="btnl sec">從司機名單指派</span>，搜尋姓名或車牌。</li>
   </ul>
 
-  <h3>4. 傳派車單</h3>
+  <h3>4. 填回金</h3>
+  <p>指派司機後，在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>。回金會帶進司機版派車單，所以請先填回金再傳派車單。</p>
+
+  <h3>5. 傳派車單</h3>
   <ul>
     <li>客人版: <span class="btnl">機器人傳給客人</span> 或 <span class="btnl sec">複製客人版派車單</span></li>
     <li>司機版: <span class="btnl">機器人傳給司機</span> 或 <span class="btnl sec">複製司機版派車單</span></li>
   </ul>
   <div class="tip">機器人傳送前會檢查是否已經傳過，同一份不會重複傳。傳過的會顯示綠色「已代傳 (時間)」。</div>
 
-  <h3>5. 收尾</h3>
+  <h3>6. 收尾</h3>
   <ul>
     <li>跑完按 <span class="btnl">行程完成</span>。</li>
     <li>客人取消按 <span class="btnl sec">取消訂單</span>。</li>
@@ -259,7 +262,7 @@ textarea { min-height:60px; }
     <li><b>看到急單或未報價通知</b> → 打開派單頁「待報價」，填價格，用機器人傳給客人。</li>
     <li><b>客人回確認</b> → 按「客人已確認 → 待派車」，複製求售文貼到外派群。</li>
     <li><b>機器人助理群組跳出喊單卡片</b> → 按「確認指派」。</li>
-    <li><b>指派後</b> → 傳客人版、司機版派車單。</li>
+    <li><b>指派後</b> → 填回金，再傳客人版、司機版派車單。</li>
     <li><b>09:00 / 21:00 待辦彙整</b> → 照清單把沒處理的單清掉。</li>
     <li><b>司機出問題</b> → 在機器人助理群組打「違規 ...」記錄。</li>
     <li><b>行程跑完</b> → 按「行程完成」。</li>
@@ -363,7 +366,6 @@ function detail(o) {
   // 報價
   h += '<h4>報價</h4><div class="grid">' +
     '<div><label>客收</label><input inputmode="numeric" id="p_' + o.no + '" value="' + esc(o.price) + '"></div>' +
-    '<div><label>回金</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
     '<div><label>報價車款</label><input id="q_' + o.no + '" value="' + esc(o.qcar || o.car) + '"></div>' +
     '<div><label>給客人的備註</label><input id="m_' + o.no + '" value="' + esc(o.memo) + '"></div></div>' +
     '<div class="btns"><button class="btn" data-act="quote" data-no="' + o.no + '">儲存報價</button></div>';
@@ -385,6 +387,8 @@ function detail(o) {
   h += '<h4>派車</h4>';
   if (o.drvUid) {
     h += '<div class="info">已指派: ' + esc(o.drv) + '</div>' +
+      '<div class="grid" style="margin-top:8px"><div><label>回金 (派車後填)</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
+      '<div style="display:flex;align-items:flex-end"><button class="btn sec" style="margin:0" data-act="rebate" data-no="' + o.no + '">儲存回金</button></div></div>' +
       '<div class="btns"><button class="btn sec" data-act="copy" data-k="cust" data-no="' + o.no + '">複製客人版派車單</button>' +
       '<button class="btn sec" data-act="send" data-to="customer" data-k="cust" data-no="' + o.no + '">機器人傳給客人</button></div>' + sent('customer:cust') +
       '<div class="btns"><button class="btn sec" data-act="copy" data-k="drv" data-no="' + o.no + '">複製司機版派車單</button>' +
@@ -484,11 +488,16 @@ document.addEventListener('click', async e => {
   b.disabled = true;
   try {
     if (act === 'quote') {
-      const r = await api('quote', { no, price: $('#p_' + no).value, rebate: $('#r_' + no).value, car: $('#q_' + no).value, memo: $('#m_' + no).value });
+      const r = await api('quote', { no, price: $('#p_' + no).value, car: $('#q_' + no).value, memo: $('#m_' + no).value });
       if (!r.ok) return toast(r.error);
       r.order.claims = r.order.claims || []; replace(r.order);
       TEXTS[no] = Object.assign(TEXTS[no] || {}, { quote: r.quote, sell: r.sell });
       render(); toast('報價已儲存');
+    } else if (act === 'rebate') {
+      const r = await api('rebate', { no, rebate: $('#r_' + no).value });
+      if (!r.ok) return toast(r.error);
+      r.order.claims = r.order.claims || []; replace(r.order); delete TEXTS[no];
+      render(); toast('回金已儲存');
     } else if (act === 'copy') {
       const T = TEXTS[no] && TEXTS[no][b.dataset.k] ? TEXTS[no] : await loadTexts(no);
       if (!T[b.dataset.k]) return toast('還沒有內容');
