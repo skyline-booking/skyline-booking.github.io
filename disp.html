@@ -385,8 +385,8 @@ document.addEventListener('change', e => {
 
 function sumLine(o) {
   const a = Number(o.adults) || 0, k = Number(o.kids) || 0, b = Number(o.big) || 0, s = Number(o.small) || 0;
-  return [o.name, a || k ? (a ? a + ' 大' : '') + (k ? ' ' + k + ' 小' : '') : '',
-    b || s ? '行李' + (b ? ' ' + b + ' 大' : '') + (s ? ' ' + s + ' 小' : '') : '',
+  return [o.name, a + k ? (a + k) + ' 人' : '',
+    [b ? b + ' 大行李' : '', s ? s + ' 小行李' : ''].filter(String).join(', '),
     o.qcar || o.car, o.price ? (o.pay === '匯款' ? '客下匯 $' : '客收 $') + o.price : '', o.drv].filter(x => String(x || '').trim()).join(' | ');
 }
 
