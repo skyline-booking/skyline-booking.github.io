@@ -64,25 +64,35 @@
   </div>
 
   <div class="card">
-    <h2>時間</h2>
-    <label class="f">用車日期 (上車當天) <b>*</b></label>
-    <input type="date" id="date">
-    <div id="dropTimes">
+    <h2>航班與時間</h2>
+    <div id="flightBox">
       <div class="row">
-        <div><label class="f">預計上車時間 <b>*</b></label><div class="time" data-t="pickTime"></div><div class="hint">選好起飛時間會自動帶入前 3 小時</div></div>
-        <div><label class="f">班機起飛時間 <b>*</b></label><div class="time" data-t="depTime"></div></div>
+        <div><label class="f">班機日期 <b>*</b></label><input type="date" id="fdate"><div class="hint">機票上的起飛日期</div></div>
+        <div><label class="f">班機代號 <b>*</b></label><input id="flight" placeholder="例如 BR226" autocapitalize="characters"></div>
+      </div>
+      <div class="hint" id="fstat">填好日期和班機代號，會自動帶入起降時間</div>
+      <div id="dropTimes">
+        <label class="f">班機起飛時間 <b>*</b></label><div class="time" data-t="depTime"></div>
+        <div class="row">
+          <div><label class="f">上車日期 <b>*</b></label><input type="date" id="dropDate"></div>
+          <div><label class="f">預計上車時間 <b>*</b></label><div class="time" data-t="pickTime"></div></div>
+        </div>
+        <div class="hint">上車時間自動帶入起飛前 3 小時，可自行修改</div>
+      </div>
+      <div id="pickupTimes" class="hide">
+        <label class="f">班機起飛時間 (出發地當地時間) <b>*</b></label><div class="time" data-t="arrDepTime"></div>
+        <div class="row">
+          <div><label class="f">降落日期 <b>*</b></label><input type="date" id="arrDate"></div>
+          <div><label class="f">降落時間 <b>*</b></label><div class="time" data-t="arrTime"></div></div>
+        </div>
+        <div class="hint">司機會依實際降落時間在機場等候</div>
       </div>
     </div>
-    <div id="pickupTimes" class="hide">
-      <label class="f">班機降落時間 <b>*</b></label><div class="time" data-t="arrTime"></div>
-      <div class="hint">跨日班機請選降落當天的日期</div>
-    </div>
     <div id="rideTimes" class="hide">
-      <label class="f">上車時間 <b>*</b></label><div class="time" data-t="rideTime"></div>
-    </div>
-    <div id="flightBox">
-      <label class="f">航班代號 <b>*</b></label>
-      <input id="flight" placeholder="例如 BR226" autocapitalize="characters">
+      <div class="row">
+        <div><label class="f">用車日期 <b>*</b></label><input type="date" id="rideDate"></div>
+        <div><label class="f">上車時間 <b>*</b></label><div class="time" data-t="rideTime"></div></div>
+      </div>
     </div>
   </div>
 
@@ -125,6 +135,8 @@
       <div><label class="f">大行李</label><div class="step" data-n="bigBags" data-min="0"></div><div class="hint">需托運的大小</div></div>
       <div><label class="f">小行李</label><div class="step" data-n="smallBags" data-min="0"></div><div class="hint">登機箱、背包</div></div>
     </div>
+    <label class="f">行李尺寸</label>
+    <input id="bagSize" placeholder="例如 28 吋 x2、20 吋 x1">
     <label class="f">特殊行李</label>
     <input id="special" placeholder="例如 高爾夫球具 1 袋、雪板、嬰兒車">
   </div>
@@ -213,12 +225,13 @@ $('svc').onclick = e => {
   $('pickupTimes').classList.toggle('hide', svc !== '接機');
   $('rideTimes').classList.toggle('hide', svc !== '接送');
   $('flightBox').classList.toggle('hide', svc === '接送');
+  lookup();
   $('fromAirportBox').classList.toggle('hide', svc !== '接機');
   $('fromAddrBox').classList.toggle('hide', svc === '接機');
   $('toAirportBox').classList.toggle('hide', svc !== '送機');
   $('toAddrBox').classList.toggle('hide', svc === '送機');
 };
-(() => { const d = new Date(Date.now() + 8 * 3600e3); $('date').min = d.toISOString().slice(0, 10); })();
+(() => { const d = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); ['fdate', 'dropDate', 'arrDate', 'rideDate'].forEach(id => $(id).min = d); })();
 
 /* ---------- 文字整理 ---------- */
 const half = s => String(s || '').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ').trim();
@@ -228,26 +241,63 @@ const WD = '日一二三四五六';
 function fmtDate(v) { const d = new Date(v + 'T00:00:00'); return `${v.replace(/-/g, '/')} (${WD[d.getDay()]})`; }
 
 const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-// 上車到起飛的分鐘數 (起飛時間比上車早 = 隔天起飛)
-const depGap = (pick, dep) => { let g = toMin(dep) - toMin(pick); if (g < 0) g += 1440; return g; };
-function setTime(key, v) { const s = document.querySelectorAll(`.time[data-t="${key}"] select`); s[0].value = v.slice(0, 2); s[1].value = v.slice(3, 5); }
+const pad = n => String(n).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+function setTime(key, v) {
+  const s = document.querySelectorAll(`.time[data-t="${key}"] select`), mm = v.slice(3, 5);
+  s[0].value = v.slice(0, 2);
+  if (![...s[1].options].some(o => o.value === mm)) { const op = new Option(mm, mm); s[1].add(op); }
+  s[1].value = mm;
+}
+const onTime = (key, fn) => document.querySelectorAll(`.time[data-t="${key}"] select`).forEach(s => s.addEventListener('change', fn));
+
+// 送機: 上車時間 = 起飛前 3 小時 (客人手動改過就不再覆蓋)
 let pickAuto = true;
-document.querySelectorAll('.time[data-t="pickTime"] select').forEach(s => s.addEventListener('change', () => { pickAuto = false; }));
-document.querySelectorAll('.time[data-t="depTime"] select').forEach(s => s.addEventListener('change', () => {
-  const d = timeVal('depTime'); if (!d || !pickAuto) return;
-  const m = (toMin(d) - 180 + 1440) % 1440;
-  setTime('pickTime', String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
-}));
+onTime('pickTime', () => { pickAuto = false; });
+function autoPick() {
+  const dep = timeVal('depTime'), fd = $('fdate').value;
+  if (!dep || !pickAuto) return;
+  let m = toMin(dep) - 180, day = 0;
+  if (m < 0) { m += 1440; day = -1; }
+  setTime('pickTime', pad(Math.floor(m / 60)) + ':' + pad(m % 60));
+  if (fd) $('dropDate').value = addDays(fd, day);
+}
+onTime('depTime', autoPick);
+$('fdate').addEventListener('change', () => { if (svc === '送機') autoPick(); if (svc === '接機' && !$('arrDate').value) $('arrDate').value = $('fdate').value; lookup(); });
+$('flight').addEventListener('change', lookup);
+
+// 自動查航班
+let lastQ = '';
+async function lookup() {
+  if (svc === '接送') return;
+  const f = half($('flight').value).toUpperCase().replace(/\s+/g, ''), d = $('fdate').value;
+  if (!d || !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(f)) return;
+  const q = f + d; if (q === lastQ) return; lastQ = q;
+  $('fstat').textContent = '查詢航班中…';
+  try {
+    const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'flight', flight: f, date: d }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || '');
+    const fl = j.flight;
+    if (svc === '送機') { setTime('depTime', fl.depTime); pickAuto = true; autoPick(); if (fl.depAirport === 'TPE') pickTerminal('toAirport', fl.depTerminal); if (fl.depAirport === 'TSA') $('toAirport').value = '松山機場'; }
+    else { setTime('arrDepTime', fl.depTime); $('arrDate').value = fl.arrDate; setTime('arrTime', fl.arrTime); if (fl.arrAirport === 'TPE') pickTerminal('fromAirport', fl.arrTerminal); if (fl.arrAirport === 'TSA') $('fromAirport').value = '松山機場'; }
+    $('fstat').textContent = `已帶入: ${f} ${fl.depAirport} ${fl.depDate.slice(5).replace('-', '/')} ${fl.depTime} 起飛 → ${fl.arrAirport} ${fl.arrDate.slice(5).replace('-', '/')} ${fl.arrTime} 降落`;
+  } catch (e) {
+    $('fstat').textContent = '查不到這個航班，請自行填寫時間';
+  }
+}
+function pickTerminal(id, t) { const m = String(t || '').match(/\d/); $(id).value = m ? `桃園機場 第${m[0] === '1' ? '一' : '二'}航廈` : '桃園機場 (航廈不確定，請客服查)'; }
 
 function collect() {
-  const o = { service: svc, date: $('date').value, name: half($('name').value), phone: half($('phone').value),
+  const o = { service: svc, name: half($('name').value), phone: half($('phone').value),
     adults: nums.adults, kids: nums.kids, seats: nums.seats, boosters: nums.boosters,
-    bigBags: nums.bigBags, smallBags: nums.smallBags, specialBags: sp($('special').value),
+    bigBags: nums.bigBags, smallBags: nums.smallBags, bagSize: sp($('bagSize').value), specialBags: sp($('special').value),
     car: $('car').value.startsWith('不指定 (') ? '不指定' : $('car').value, note: sp($('note').value) };
   o.flight = svc === '接送' ? '' : half($('flight').value).toUpperCase().replace(/\s+/g, '');
-  if (svc === '送機') { o.time = timeVal('pickTime'); o.flightTime = timeVal('depTime'); }
-  if (svc === '接機') { o.time = timeVal('arrTime'); o.flightTime = o.time; }
-  if (svc === '接送') { o.time = timeVal('rideTime'); }
+  o.flightDate = svc === '接送' ? '' : $('fdate').value;
+  if (svc === '送機') { o.date = $('dropDate').value; o.time = timeVal('pickTime'); o.flightTime = timeVal('depTime'); }
+  if (svc === '接機') { o.date = $('arrDate').value; o.time = timeVal('arrTime'); o.flightTime = timeVal('arrTime'); o.depTime = timeVal('arrDepTime'); }
+  if (svc === '接送') { o.date = $('rideDate').value; o.time = timeVal('rideTime'); }
   o.stops = svc === '接機' ? [] : [...document.querySelectorAll('.stopIn')].map(i => sp(i.value)).filter(Boolean);
   o.from = svc === '接機' ? $('fromAirport').value : sp($('from').value);
   o.to = svc === '送機' ? $('toAirport').value : sp($('to').value);
@@ -258,33 +308,46 @@ function validate(o) {
   document.querySelectorAll('.err').forEach(e => e.classList.remove('err'));
   const bad = [];
   const mark = (el, label) => { if (el) el.classList.add('err'); bad.push(label); };
-  if (!o.date) mark($('date'), '用車日期');
-  if (!o.time) mark(document.querySelector(`.time[data-t="${svc === '送機' ? 'pickTime' : svc === '接機' ? 'arrTime' : 'rideTime'}"]`), '時間');
-  if (svc === '送機' && !o.flightTime) mark(document.querySelector('.time[data-t="depTime"]'), '起飛時間');
-  if (svc !== '接送' && !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(o.flight)) mark($('flight'), '航班代號');
-  if (svc !== '接機' && o.from.length < 4) mark($('from'), '上車地址');
-  if (svc !== '送機' && o.to.length < 4) mark($('to'), '下車地址');
-  if (!o.name) mark($('name'), '姓名');
-  if (o.phone.replace(/\D/g, '').length < 8) mark($('phone'), '電話');
-  if (svc === '送機' && o.time && o.flightTime) {
-    const gap = depGap(o.time, o.flightTime);
-    if (gap < 90 || gap > 600) mark(document.querySelector('.time[data-t="pickTime"]'), '上車時間應在起飛前約 3 小時');
+  const T = k => document.querySelector(`.time[data-t="${k}"]`);
+  if (svc !== '接送') {
+    if (!o.flightDate) mark($('fdate'), '班機日期');
+    if (!/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(o.flight)) mark($('flight'), '班機代號');
+  }
+  if (svc === '送機') {
+    if (!o.flightTime) mark(T('depTime'), '班機起飛時間');
+    if (!o.date) mark($('dropDate'), '上車日期');
+    if (!o.time) mark(T('pickTime'), '預計上車時間');
+    if (o.date && o.time && o.flightDate && o.flightTime) {
+      const gap = (new Date(o.flightDate + 'T' + o.flightTime) - new Date(o.date + 'T' + o.time)) / 60000;
+      if (gap < 90 || gap > 600) mark(T('pickTime'), '上車時間應在起飛前約 3 小時');
+    }
+  }
+  if (svc === '接機') {
+    if (!o.depTime) mark(T('arrDepTime'), '班機起飛時間');
+    if (!o.date) mark($('arrDate'), '降落日期');
+    if (!o.time) mark(T('arrTime'), '降落時間');
+  }
+  if (svc === '接送') {
+    if (!o.date) mark($('rideDate'), '用車日期');
+    if (!o.time) mark(T('rideTime'), '上車時間');
   }
   const addrOk = s => /[路街道巷弄號段]|飯店|酒店|旅館|旅店|民宿|大樓|車站|站|醫院|學校|大學|公司|中心|機場/.test(s) && s.length >= 5;
-  if (svc !== '接機' && o.from.length && !addrOk(o.from)) mark($('from'), '上車地址請填到路名門牌或地標名稱');
-  if (svc !== '送機' && o.to.length && !addrOk(o.to)) mark($('to'), '下車地址請填到路名門牌或地標名稱');
+  if (svc !== '接機' && !addrOk(o.from)) mark($('from'), '上車地址請填到路名門牌或地標名稱');
+  if (svc !== '送機' && !addrOk(o.to)) mark($('to'), '下車地址請填到路名門牌或地標名稱');
+  if (!o.name) mark($('name'), '姓名');
+  if (o.phone.replace(/\D/g, '').length < 8) mark($('phone'), '電話');
   return bad;
 }
 function buildText(o) {
-  const L = ['【SkyLine 訂車單】', '單號: {{ORDER_NO}}', `服務: ${o.service}`, `日期: ${fmtDate(o.date)}`];
-  if (o.service === '送機') L.push(`預計上車時間: ${o.time}`, `班機起飛時間: ${o.flightTime}${o.flightTime < o.time ? ' (隔天)' : ''}`, `航班: ${o.flight}`);
-  if (o.service === '接機') L.push(`班機降落時間: ${o.time}`, `航班: ${o.flight}`);
-  if (o.service === '接送') L.push(`上車時間: ${o.time}`);
+  const L = ['【SkyLine 訂車單】', '單號: {{ORDER_NO}}', `服務: ${o.service}`];
+  if (o.service === '送機') L.push(`上車日期: ${fmtDate(o.date)}`, `預計上車時間: ${o.time}`, `班機: ${o.flight}`, `班機起飛: ${fmtDate(o.flightDate)} ${o.flightTime}`);
+  if (o.service === '接機') L.push(`班機: ${o.flight}`, `起飛日期與時間: ${fmtDate(o.flightDate)} ${o.depTime} (當地)`, `降落: ${fmtDate(o.date)} ${o.time}`);
+  if (o.service === '接送') L.push(`用車日期: ${fmtDate(o.date)}`, `上車時間: ${o.time}`);
   L.push(`姓名: ${o.name}`, `電話: ${o.phone}`, `上車地點: ${o.from}`);
   o.stops.forEach((s, i) => L.push(`加點 ${i + 1}: ${s}`));
   L.push(`下車地點: ${o.to}`);
   L.push(`人數: ${o.adults} 大${o.kids ? ' ' + o.kids + ' 小' : ''}${o.childSeat ? ' (' + o.childSeat + ')' : ''}`);
-  L.push(`行李: ${o.bigBags || o.smallBags ? [o.bigBags ? o.bigBags + ' 大' : '', o.smallBags ? o.smallBags + ' 小' : ''].filter(Boolean).join(' ') : '無'}`);
+  L.push(`行李: ${o.bigBags || o.smallBags ? [o.bigBags ? o.bigBags + ' 大' : '', o.smallBags ? o.smallBags + ' 小' : ''].filter(Boolean).join(' ') : '無'}${o.bagSize ? ' (' + o.bagSize + ')' : ''}`);
   if (o.specialBags) L.push(`特殊行李: ${o.specialBags}`);
   L.push(`車款: ${o.car}`);
   if (o.note) L.push(`備註: ${o.note}`);
@@ -308,7 +371,7 @@ $('submit').onclick = async () => {
   const btn = $('submit'); btn.disabled = true; btn.textContent = '送出中…';
   const textTpl = buildText(o);
   try {
-    const order = Object.assign({}, o, { from: [o.from].concat(o.stops.map((s, i) => `(加點 ${i + 1}) ${s}`)).join(' / ') });
+    const order = Object.assign({}, o, { flightTime: (o.flightDate ? o.flightDate + ' ' : '') + (o.service === '接機' ? o.depTime + ' 起飛 / ' + o.date + ' ' + o.time + ' 降落' : o.flightTime), specialBags: [o.bagSize, o.specialBags].filter(Boolean).join(' | '), from: [o.from].concat(o.stops.map((s, i) => `(加點 ${i + 1}) ${s}`)).join(' / ') });
     const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'submit', accessToken: liff.getAccessToken(), order, text: textTpl }) });
     const j = await r.json();
