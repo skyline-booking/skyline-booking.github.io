@@ -59,7 +59,8 @@ const CFG = {
   LIFF_ID: '2013040611-NNU3cq8X',
   API: 'https://script.google.com/macros/s/AKfycbzF0k6t6fFSn3e2Auj53wt-Z5sLJk1AggkECF-so6Ti0w_SjMt5wr-PIPJbSR9ByUg/exec'
 };
-const TABS = ['待報價', '已報價', '待派車', '已派車', '已完成'];
+const TABS = ['待報價', '已報價', '待派車', '已派車', '已完成', '司機'];
+let DRV = null, DQ = '', DOPEN = '';
 let ORDERS = [], DRIVERS = null, TAB = '待報價', OPEN = new URLSearchParams(location.search).get('o') || '';
 const TEXTS = {};
 
@@ -89,13 +90,14 @@ function urgent(o) { const t = when(o); return t && t - Date.now() < 864e5 && t 
 
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(k => {
-    const n = ORDERS.filter(o => o.status === k).length;
+    const n = k === '司機' ? 0 : ORDERS.filter(o => o.status === k).length;
     return '<button class="' + (k === TAB ? 'on' : '') + '" data-t="' + k + '">' + k + (n ? '<b>' + n + '</b>' : '') + '</button>';
   }).join('');
 }
 
 function render() {
   renderTabs();
+  if (TAB === '司機') return renderDrivers();
   const list = ORDERS.filter(o => o.status === TAB).sort((a, b) => (when(a) || 0) - (when(b) || 0));
   if (!list.length) { $('#list').innerHTML = '<div class="empty">這裡目前沒有單</div>'; return; }
   $('#list').innerHTML = list.map(card).join('');
@@ -182,6 +184,33 @@ function pickBox(no) {
   draw();
 }
 
+async function renderDrivers() {
+  if (!DRV) { $('#list').innerHTML = '<div class="empty">載入司機名冊...</div>'; const r = await api('drvlist'); DRV = r.ok ? r.drivers : []; }
+  const q = DQ.trim().toLowerCase();
+  const list = DRV.filter(d => !q || [d.title, d.name, d.plate, d.phone].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (b.status === '禁派') - (a.status === '禁派') || b.viol - a.viol).slice(0, 80);
+  const box = '<input id="dq" placeholder="搜尋姓名、車牌、手機、地區" value="' + esc(DQ) + '" style="margin-bottom:8px">';
+  $('#list').innerHTML = box + (list.length ? list.map(d => {
+    const tag = d.status === '禁派' ? '<span class="tag urg">禁派</span>' : (d.status === '已綁定' ? '' : '<span class="tag clm">' + esc(d.status) + '</span>');
+    return '<div class="card' + (DOPEN === d.uid ? ' open' : '') + '"><div class="sum" data-dopen="' + esc(d.uid) + '"><div class="r1"><span>' + esc(d.title) + '</span><span>' + tag +
+      (d.viol ? ' <span class="tag urg">違規 ' + d.viol + '</span>' : '') + '</span></div><div class="r2">' + esc(d.phone) + (d.reason ? ' | ' + esc(d.reason) : '') + '</div></div>' +
+      '<div class="det" id="dd_' + esc(d.uid) + '"></div></div>';
+  }).join('') : '<div class="empty">找不到司機</div>');
+  const dq = $('#dq'); dq.addEventListener('input', () => { DQ = dq.value; clearTimeout(dq.t); dq.t = setTimeout(() => { renderDrivers().then(() => { const n = $('#dq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); });
+  if (DOPEN) loadDrvDetail(DOPEN);
+}
+
+async function loadDrvDetail(uid) {
+  const el = document.getElementById('dd_' + uid); if (!el) return;
+  const d = DRV.find(x => x.uid === uid);
+  el.innerHTML = '載入中...';
+  const r = await api('drvhist', { uid });
+  const hist = r.ok && r.list.length ? r.list.map(h => '<div class="drv"><span>' + esc(h.at) + ' ' + esc(h.item) + (h.order ? ' (' + esc(h.order) + ')' : '') + '</span><span class="tag">' + esc(h.act) + '</span></div>').join('') : '<div class="r2">沒有違規紀錄</div>';
+  el.innerHTML = '<h4>違規紀錄</h4>' + hist + '<div class="btns">' + (d.status === '禁派'
+    ? '<button class="btn sec" data-ban="0" data-uid="' + esc(uid) + '">解除禁派</button>'
+    : '<button class="btn warn" data-ban="1" data-uid="' + esc(uid) + '">設為禁派</button>') + '</div>';
+}
+
 function find(no) { return ORDERS.find(o => o.no === no); }
 function replace(o) { const i = ORDERS.findIndex(x => x.no === o.no); if (i >= 0) { o.claims = o.claims || []; ORDERS[i] = o; } }
 
@@ -192,6 +221,17 @@ async function loadTexts(no) {
 }
 
 document.addEventListener('click', async e => {
+  const dop = e.target.closest('[data-dopen]');
+  if (dop) { DOPEN = DOPEN === dop.dataset.dopen ? '' : dop.dataset.dopen; renderDrivers(); return; }
+  const bb = e.target.closest('[data-ban]');
+  if (bb) {
+    const ban = bb.dataset.ban === '1', d = DRV.find(x => x.uid === bb.dataset.uid);
+    if (!confirm((ban ? '確定把 ' : '確定解除 ') + d.title + (ban ? ' 設為禁派? 之後不能喊單、不能被指派。' : ' 的禁派?'))) return;
+    bb.disabled = true;
+    const r = await api('drvban', { uid: d.uid, ban: ban ? 1 : 0 });
+    if (!r.ok) { bb.disabled = false; return toast(r.error); }
+    d.status = ban ? '禁派' : '已綁定'; renderDrivers(); toast(ban ? '已禁派' : '已解除禁派'); return;
+  }
   const tb = e.target.closest('[data-t]');
   if (tb) { TAB = tb.dataset.t; OPEN = ''; render(); window.scrollTo(0, 0); return; }
   const op = e.target.closest('[data-open]');
