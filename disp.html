@@ -197,12 +197,13 @@ textarea { min-height:60px; }
     <li>按 <span class="btnl sec">複製求售文</span>，貼到外派群。司機在群組喊編號，車頭回「ok」或「後台」後，司機把趟次號碼、訂單編號和行程內容金額整段貼到「SkyLine 司機回報平台」(後台)。系統認出訂單編號就會在機器人助理群組跳出喊單卡片。</li>
     <li>一次求售多張: 在「待派車」分頁上方可以先用日期區間和車型篩選 (按「清除篩選」回到全部)，再勾選要求售的單 (或按「全選」，只會選篩出來的單)，按 <span class="btnl">複製勾選的求售文</span>，會照日期排好、編號 1. 2. 3.，每張有編號和 (配一單)、「訂單編號：單號」、日期 服務 時間、地址、車型 客收或客下匯 金額、人數行李 (人數或行李沒填就不貼)，貼到外派群即可。單張的「複製求售文」也一樣，沒填的人數、行李不會出現。</li>
     <li>車型已經寫好 R 的單 (例如「任意 R」「休旅 R」「大車 R」，R = 短租營業車，不要多元)，求售文照原樣顯示車型；備註有「配一單」的單，求售文單號後面會加「(配一單)」，表示熱門單，司機要另外再喊一單才能拿這張。</li>
+    <li>求售價跟客收不一樣時 (例如客人付 $1000、回金 $200、求售 $800)，派車前先在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>，求售文就會印「客收 $800」(客收減回金)。客收照填客人實付的金額，派車單也照客收。沒填回金就印客收。</li>
     <li>有司機喊單時，單上會列出喊單的司機，按 <span class="btnl">指派</span>。機器人助理群組卡片的 <span class="btnl">確認指派</span> 效果一樣。</li>
     <li>想直接指定司機: 按 <span class="btnl sec">從司機名單指派</span>，搜尋姓名或車牌。</li>
   </ul>
 
   <h3>4. 填回金</h3>
-  <p>指派司機後，在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>。回金會帶進司機版派車單，所以請先填回金再傳派車單。</p>
+  <p>在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>。可以在派車前先填 (求售文會印客收減回金)，也可以指派司機後再填。回金會帶進司機版派車單，所以請先填回金再傳派車單。</p>
 
   <h3>5. 傳派車單</h3>
   <p>派車單會寫付款方式。客人選「現金付司機」時，司機版會寫「向客人收 $金額」。</p>
@@ -379,6 +380,10 @@ function sellCar(o) {
   const big = /vito|alphard|lm|九人|大車/i.test(c) || (Number(o.adults) + Number(o.kids) > 4) || Number(o.big) > 3;
   return (big ? '大車' : (/tesla|benz|進口/i.test(c) && !/不指定/.test(c) ? c : '任意')) + (o.service === '接機' ? ' R' : '');
 }
+function sellPrice(o) { // 求售價: 有先填回金就印 客收 - 回金
+  const p = Number(o.price) || 0, r = Number(o.rebate) || 0;
+  return p ? String(r > 0 && r < p ? p - r : p) : '?';
+}
 function sellItem(o, i) {
   const t = when(o), pick = o.service === '接機';
   const p = (Number(o.adults) || 0) + (Number(o.kids) || 0), b = Number(o.big) || 0, s = Number(o.small) || 0;
@@ -388,7 +393,7 @@ function sellItem(o, i) {
     '訂單編號：' + o.no,
     (t ? (t.getMonth() + 1) + '/' + t.getDate() : o.date) + ' ' + o.service + ' ' + o.time,
     (pick && o.flight ? o.flight + ' ' : '') + sellArea(pick ? o.to : o.from) + (o.service === '接送' ? ' → ' + sellArea(o.to) : ''),
-    sellCar(o) + ' ' + (o.pay === '匯款' ? '客下匯' : '客收') + ' $' + (o.price || '?'),
+    sellCar(o) + ' ' + (o.pay === '匯款' ? '客下匯' : '客收') + ' $' + sellPrice(o),
     pax
   ].filter(String).join('\n');
 }
@@ -409,7 +414,7 @@ function sumLine(o) {
   const a = Number(o.adults) || 0, k = Number(o.kids) || 0, b = Number(o.big) || 0, s = Number(o.small) || 0;
   return [o.name, a + k ? (a + k) + ' 人' : '',
     [b ? b + ' 大行李' : '', s ? s + ' 小行李' : ''].filter(String).join(', '),
-    o.qcar || o.car, o.price ? (o.pay === '匯款' ? '客下匯 $' : '客收 $') + o.price : '', o.drv].filter(x => String(x || '').trim()).join(' | ');
+    o.qcar || o.car, o.price ? (o.pay === '匯款' ? '客下匯 $' : '客收 $') + o.price : '', Number(o.rebate) ? '回金 $' + o.rebate : '', o.drv].filter(x => String(x || '').trim()).join(' | ');
 }
 
 function card(o) {
@@ -464,7 +469,7 @@ function detail(o) {
   h += '<h4>派車</h4>';
   if (o.drvUid) {
     h += '<div class="info">已指派: ' + esc(o.drv) + '</div>' +
-      '<div class="grid" style="margin-top:8px"><div><label>回金 (派車後填)</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
+      '<div class="grid" style="margin-top:8px"><div><label>回金</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
       '<div style="display:flex;align-items:flex-end"><button class="btn sec" style="margin:0" data-act="rebate" data-no="' + o.no + '">儲存回金</button></div></div>' +
       '<div class="btns"><button class="btn sec" data-act="copy" data-k="cust" data-no="' + o.no + '">複製客人版派車單</button>' +
       '<button class="btn sec" data-act="send" data-to="customer" data-k="cust" data-no="' + o.no + '">機器人傳給客人</button></div>' + sent('customer:cust') +
@@ -476,6 +481,8 @@ function detail(o) {
       h += '<label>喊單司機</label>' + o.claims.map(c => '<div class="drv"><span>' + esc(c.name) + ' | ' + esc(c.plate) + ' ' + esc(c.car) + '</span>' +
         '<button class="btn" data-act="assign" data-d="' + esc(c.uid) + '" data-no="' + o.no + '">指派</button></div>').join('');
     }
+    h += '<div class="grid" style="margin-top:8px"><div><label>回金 (可先填, 求售文會印客收減回金)</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
+      '<div style="display:flex;align-items:flex-end"><button class="btn sec" style="margin:0" data-act="rebate" data-no="' + o.no + '">儲存回金</button></div></div>';
     h += '<div class="btns"><button class="btn sec" data-act="pick" data-no="' + o.no + '">從司機名單指派</button></div>';
   }
   h += '<div id="pick_' + o.no + '"></div>';
