@@ -79,6 +79,16 @@ textarea { min-height:60px; }
 .help nav a { cursor:pointer; }
 .help section { scroll-margin-top:140px; }
 .hdr-bot { width:28px; height:28px; border-radius:50%; background:#fff; vertical-align:middle; margin-right:6px; }
+.card.ask .q { margin:6px 0 4px; font-size:14px; background:#fff8e6; border-left:4px solid var(--gold); padding:6px 9px; border-radius:6px; }
+.card.ask.done { opacity:.8; }
+.af { margin-top:8px; }
+.opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:3px; }
+.opt { border:1px solid var(--line); background:#fff; color:var(--navy); border-radius:18px; padding:8px 14px; font:inherit; font-size:14px; }
+.opt.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+.tag.ok { background:#e5f5ec; color:var(--green); }
+.bar { height:8px; background:#eef2f8; border-radius:4px; margin:8px 0 6px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--gold); }
+.info.rep { margin-top:6px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -98,6 +108,7 @@ textarea { min-height:60px; }
   <a data-jump="viol">違規與禁派</a>
   <a data-jump="roster">司機名冊</a>
   <a data-jump="daily">每日運營</a>
+  <a data-jump="ask">確認問答</a>
   <a data-jump="faq">常見問題</a>
 </nav>
 <div class="hm">
@@ -287,6 +298,19 @@ textarea { min-height:60px; }
     <li><b>行程跑完</b> → 按「行程完成」。</li>
   </ol>
   <div class="tip">省訊息費: 機器人回覆機器人助理群組的指令不花錢，主動推播才算則數。所以機器人只在需要處理時才通知，沒事不會發。</div>
+</section>
+
+<section id="ask">
+  <h2>確認問答頁 (給羨天補資料)</h2>
+  <p>系統裡資料不齊、或需要羨天決定的事，整理成一頁問答，用手機按選項或打幾個字就能回覆。</p>
+  <p>連結: <code>https://liff.line.me/2013040611-NNU3cq8X?v=ask</code> (就是派單頁後面加 <code>?v=ask</code>)，只有機器人助理群組的成員打得開。</p>
+  <ol>
+    <li>最上面是進度和 Nicole 的進度報告 (只能看)。</li>
+    <li>「要你確認」: 幾個要老闆決定的問題，例如 SC9LT 金額、收據選項。</li>
+    <li>「待補訂單」: 內部備註寫「待補:」或還沒報價的單，一張一張依用車時間排。已取消、已完成、已過時間的不會出現。</li>
+    <li>每張按選項或填字後按 <span class="btnl">儲存</span>；不知道就按 <span class="btnl sec">跳過</span>，之後可以再按「填寫」回來補。存過的可以按「修改」重填。</li>
+  </ol>
+  <div class="tip">回答會存在試算表「羨天確認回覆」分頁，<b>不會自動改訂單</b>。Nicole 看過後再更新訂單，處理完在「已處理」欄打勾。</div>
 </section>
 
 <section id="faq">
@@ -641,8 +665,77 @@ async function load() {
   if (OPEN && $('#c_' + OPEN)) $('#c_' + OPEN).scrollIntoView({ block: 'start' });
 }
 
+/* ---------- 羨天確認問答 (?v=ask) ---------- */
+let ASK = null;
+const ASKSKIP = new Set(JSON.parse(localStorage.askSkip || '[]'));
+const ASKOPEN = new Set();
+function askField(id, f, val) {
+  const lb = f.label ? '<label>' + esc(f.label) + '</label>' : '';
+  if (f.type === 'choice') return '<div class="af">' + lb + '<div class="opts">' + f.opts.map(o =>
+    '<button type="button" class="opt' + (val === o ? ' on' : '') + '" data-ask-opt="' + esc(f.k) + '" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div></div>';
+  return '<div class="af">' + lb + '<input data-ask-k="' + esc(f.k) + '"' + (f.type === 'num' ? ' inputmode="numeric"' : '') + ' value="' + esc(val || '') + '" placeholder="' + (f.k === 'note' ? '選填' : '') + '"></div>';
+}
+function askCard(q) {
+  const d = ASK.done[q.id], skip = !d && ASKSKIP.has(q.id), open = ASKOPEN.has(q.id) || (!d && !skip);
+  const st = d ? '<span class="tag ok">已回覆</span>' : skip ? '<span class="tag">已跳過</span>' : '';
+  let h = '<div class="card ask' + (d ? ' done' : '') + '" id="a_' + esc(q.id) + '"><div class="sum"><div class="r1"><span>' + esc(q.title) + '</span>' + st + '</div>';
+  if (q.info) h += '<div class="r2" style="white-space:pre-wrap">' + esc(q.info) + '</div>';
+  h += '<div class="q">' + esc(q.desc) + '</div>';
+  if (!open) {
+    if (d) h += '<div class="r2">' + esc(Object.keys(d.ans).map(k => d.ans[k]).join(' / ')) + '</div>';
+    return h + '<div class="btns"><button class="btn sec" data-ask-edit="' + esc(q.id) + '">' + (d ? '修改' : '填寫') + '</button></div></div></div>';
+  }
+  const prev = d ? d.ans : {};
+  h += q.fields.map(f => askField(q.id, f, prev[f.k])).join('');
+  h += '<div class="btns"><button class="btn" data-ask-save="' + esc(q.id) + '">儲存</button><button class="btn sec" data-ask-skip="' + esc(q.id) + '">跳過</button></div>';
+  return h + '</div></div>';
+}
+function askRender() {
+  const all = ASK.qs.concat(ASK.cards), n = all.filter(q => ASK.done[q.id]).length;
+  $('#list').innerHTML =
+    '<div class="card"><div class="sum"><div class="r1"><span>進度</span><span>' + n + ' / ' + all.length + '</span></div>' +
+    '<div class="bar"><i style="width:' + Math.round(n * 100 / (all.length || 1)) + '%"></i></div>' +
+    '<div class="r2">按選項或打幾個字就好，不知道的按「跳過」。填的內容只存起來給 Nicole 看，不會自動改訂單</div></div></div>' +
+    '<div class="card"><div class="sum"><div class="r1"><span>Nicole 進度報告</span></div><div class="info rep">' + esc(ASK.report) + '</div></div></div>' +
+    '<h4>要你確認 (' + ASK.qs.length + ' 題)</h4>' + ASK.qs.map(askCard).join('') +
+    '<h4>待補訂單 (' + ASK.cards.length + ' 張，依用車時間排)</h4>' + (ASK.cards.length ? ASK.cards.map(askCard).join('') : '<div class="empty">沒有待補的單</div>');
+}
+function askFind(id) { return ASK.qs.concat(ASK.cards).find(q => q.id === id); }
+function askReplace(id) { const el = $('#a_' + id), q = askFind(id); if (el && q) el.outerHTML = askCard(q); }
+async function askLoad() {
+  $('#tabs').innerHTML = '<button class="on">羨天確認事項</button>';
+  const r = await api('ask');
+  if (!r.ok) { $('#list').innerHTML = '<div id="msg">' + esc(r.error) + '</div>'; return; }
+  ASK = r; $('#me').textContent = r.me || '';
+  askRender();
+  $('#list').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.askOpt) { b.parentNode.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b && !b.classList.contains('on'))); return; }
+    if (b.dataset.askEdit) { ASKOPEN.add(b.dataset.askEdit); askReplace(b.dataset.askEdit); return; }
+    if (b.dataset.askSkip) {
+      const id = b.dataset.askSkip; ASKSKIP.add(id); ASKOPEN.delete(id); localStorage.askSkip = JSON.stringify([...ASKSKIP]);
+      askReplace(id); const nx = $('#a_' + id).nextElementSibling; if (nx) nx.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
+    }
+    if (b.dataset.askSave) {
+      const id = b.dataset.askSave, el = $('#a_' + id), ans = {};
+      el.querySelectorAll('.opt.on').forEach(x => ans[x.dataset.askOpt] = x.dataset.v);
+      el.querySelectorAll('[data-ask-k]').forEach(x => { if (x.value.trim()) ans[x.dataset.askK] = x.value.trim(); });
+      if (!Object.keys(ans).length) return toast('請選一項或打幾個字，不知道就按跳過');
+      b.disabled = true; b.textContent = '儲存中...';
+      try {
+        const r2 = await api('askSave', { id, ans });
+        if (!r2.ok) throw new Error(r2.error || '儲存失敗');
+        ASK.done[id] = { at: '剛剛', by: ASK.me, ans }; ASKOPEN.delete(id); ASKSKIP.delete(id); localStorage.askSkip = JSON.stringify([...ASKSKIP]);
+        toast('已儲存'); askRender();
+        const nx = $('#a_' + id).nextElementSibling; if (nx) nx.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } catch (err) { toast(err.message); b.disabled = false; b.textContent = '儲存'; }
+    }
+  });
+}
+
 liff.init({ liffId: CFG.LIFF_ID }).then(() => {
   if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
+  if (new URLSearchParams(location.search).get('v') === 'ask') return askLoad();
   load();
 }).catch(e => { $('#list').innerHTML = '<div id="msg">請從 LINE 開啟派單頁</div>'; });
 </script>
