@@ -151,7 +151,7 @@ textarea { min-height:60px; }
   <ol>
     <li>你自己打開同一個表單，把客人的資料填進去 (姓名、電話填客人的)。</li>
     <li>訂單一樣會進派單頁，可以報價、派車。</li>
-    <li>但這張單綁的是 <b>你的 LINE</b>，機器人沒辦法傳給客人。報價和客人版派車單請按 <span class="btnl sec">複製</span>，再貼到私人 LINE 傳給客人。</li>
+    <li>但這張單綁的是 <b>你的 LINE</b>，機器人沒辦法傳給客人。報價和給客人的司機資訊請按 <span class="btnl sec">複製</span>，再貼到私人 LINE 傳給客人。</li>
   </ol>
   <div class="warn">做法 2 的單不要按「機器人傳給客人」，不然會傳到你自己的 LINE。</div>
 </section>
@@ -161,17 +161,18 @@ textarea { min-height:60px; }
   <p>機器人「SkyLine 派單助手」在「SkyLine 機器人助理」群組裡 (就是機器人、Nicole、羨天的共同群組，以下簡稱「機器人助理群組」)，只在需要你處理時才發訊息:</p>
   <table>
     <tr><th>通知</th><th>什麼時候</th></tr>
-    <tr><td>急單</td><td>客人送出的單，用車時間在 24 小時內，馬上通知</td></tr>
-    <tr><td>未報價提醒</td><td>訂單送出 30 分鐘還沒報價</td></tr>
-    <tr><td>司機喊單</td><td>司機在司機回報平台傳單號喊單，卡片上有 <span class="btnl">確認指派</span> <span class="btnl sec">略過</span></td></tr>
+    <tr><td>急單</td><td>客人送出的單，用車時間在 24 小時內，馬上通知 (一行重點 + <span class="btnl">去報價</span> 按鈕)</td></tr>
+    <tr><td>未報價提醒</td><td>訂單送出 30 分鐘還沒報價，只列單號</td></tr>
+    <tr><td>司機喊單</td><td>司機在司機回報平台傳單號喊單，卡片寫單號、時間、地區、司機和車，有缺證件才用紅字標。按 <span class="btnl">派給他</span> 或 <span class="btnl sec">略過</span>。按「派給他」後機器人回「✅ 單號 派給 誰」，下一步是把司機資訊傳給客人、派車單傳給司機</td></tr>
     <tr><td>待辦彙整</td><td>每天 09:00、21:00，<b>有還沒報價的單，或有緊急單 (24 小時內用車、還沒派車) 才發</b>，都沒有就不發；完整待辦在群組打「待辦」查</td></tr>
+    <tr><td>通知的樣子</td><td>2026-12-09 起所有通知都精簡成卡片: 第一行是重點，連結改成按鈕 (不會再跳出長長的連結預覽)。從派單頁指派司機時，群組不另外發提醒</td></tr>
     <tr><td>保險到期提醒</td><td>保險過期或 7 天內到期的司機喊單或被指派時，會用紅字提醒你人工確認</td></tr>
     <tr><td>司機綁定需要人工確認</td><td>司機填的車卡和名冊有出入 (例如手機已被另一個 LINE 綁定、黑名單) 時，由派單助手發到這個群組，到試算表「司機」分頁確認後把狀態改成「已綁定」</td></tr>
   </table>
   <h3>你可以在機器人助理群組打的字</h3>
   <table>
     <tr><th>打這個</th><th>機器人會</th></tr>
-    <tr><td><code>派單</code></td><td>回派單頁連結，點了直接在 LINE 裡打開</td></tr>
+    <tr><td><code>派單</code> 或 <code>待辦</code></td><td>回目前待辦的單號清單，按 <span class="btnl">打開派單頁</span> 直接在 LINE 裡打開</td></tr>
     <tr><td><code>違規 王小明 遲到</code></td><td>開違規回報卡片 (看「違規與禁派」)</td></tr>
     <tr><td><code>匯款帳號</code> 換行後一行一個帳號 (<code>銀行代碼 帳號</code>，例如 <code>822 123456789012</code>)</td><td>設定給客人的匯款帳號，可以設好幾組，銀行名稱會自動補上。選「匯款」的客人，報價會全部列出讓客人任選。要改就再打一次，會整組換掉</td></tr>
   </table>
@@ -179,7 +180,7 @@ textarea { min-height:60px; }
 
 <section id="page">
   <h2>派單頁怎麼用</h2>
-  <p>在機器人助理群組打 <code>派單</code>，點機器人回的連結打開。只有機器人助理群組的成員能打開。</p>
+  <p>在機器人助理群組打 <code>派單</code>，按機器人回的「打開派單頁」按鈕。只有機器人助理群組的成員能打開。</p>
   <h3>七個分頁</h3>
   <table>
     <tr><th>分頁</th><th>放什麼</th></tr>
@@ -209,18 +210,18 @@ textarea { min-height:60px; }
     <li>一次求售多張: 在「待派車」分頁上方可以先用日期區間和車型篩選 (按「清除篩選」回到全部)，再勾選要求售的單 (或按「全選」，只會選篩出來的單)，按 <span class="btnl">複製勾選的求售文</span>，會照日期排好、編號 1. 2. 3.，每張有編號和 (配一單)、「訂單編號：單號」、日期 服務 時間、地址、車型 客收或客下匯 金額、人數、行李和特殊行李 (例如「4 人, 4 大行李, 1 球具」，沒填的就不貼)，貼到外派群即可。單張的「複製求售文」也一樣，沒填的人數、行李、特殊行李不會出現。</li>
     <li>車型已經寫好 R 的單 (例如「任意 R」「休旅 R」「大車 R」，R = 短租營業車，不要多元)，求售文照原樣顯示車型；備註有「配一單」的單，求售文單號後面會加「(配一單)」，表示熱門單，司機要另外再喊一單才能拿這張。</li>
     <li>求售價跟客收不一樣時 (例如客人付 $1000、回金 $200、求售 $800)，派車前先在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>，求售文就會印「客收 $800」(客收減回金)。客收照填客人實付的金額，派車單也照客收。沒填回金就印客收。</li>
-    <li>有司機喊單時，單上會列出喊單的司機，按 <span class="btnl">指派</span>。機器人助理群組卡片的 <span class="btnl">確認指派</span> 效果一樣。</li>
+    <li>有司機喊單時，單上會列出喊單的司機，按 <span class="btnl">指派</span>。機器人助理群組卡片的 <span class="btnl">派給他</span> 效果一樣。</li>
     <li>想直接指定司機: 按 <span class="btnl sec">從司機名單指派</span>，搜尋姓名或車牌。</li>
   </ul>
 
   <h3>4. 填回金</h3>
-  <p>在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>。可以在派車前先填 (求售文會印客收減回金)，也可以指派司機後再填。回金會帶進司機版派車單，所以請先填回金再傳派車單。</p>
+  <p>在「派車」下面填 <b>回金</b> → 按 <span class="btnl sec">儲存回金</span>。可以在派車前先填 (求售文會印客收減回金)，也可以指派司機後再填。回金會帶進給司機的派車單，所以請先填回金再傳派車單。</p>
 
   <h3>5. 傳派車單</h3>
-  <p>派車單會寫付款方式。客人選「現金付司機」時，司機版會寫「向客人收 $金額」。</p>
+  <p>派車單會寫付款方式。客人選「現金付司機」時，給司機的派車單會寫「向客人收 $金額」。</p>
   <ul>
-    <li>客人版: <span class="btnl">機器人傳給客人</span> 或 <span class="btnl sec">複製客人版派車單</span></li>
-    <li>司機版: <span class="btnl">機器人傳給司機</span> 或 <span class="btnl sec">複製司機版派車單</span></li>
+    <li>給客人 (司機資訊，就是司機姓名、車牌、電話): <span class="btnl">機器人傳給客人</span> 或 <span class="btnl sec">複製給客人 (司機資訊)</span></li>
+    <li>給司機 (派車單): <span class="btnl">機器人傳給司機</span> 或 <span class="btnl sec">複製給司機 (派車單)</span></li>
   </ul>
   <div class="tip">機器人傳送前會檢查是否已經傳過，同一份不會重複傳。傳過的會顯示綠色「已代傳 (時間)」。</div>
 
@@ -238,14 +239,14 @@ textarea { min-height:60px; }
   <ol>
     <li>司機在「SkyLine 司機回報平台」官方帳號傳單號 (例如 <code>S7KQ2</code>)，或直接貼整段求售文。</li>
     <li>司機會收到「已收到喊單」，機器人助理群組同時跳出喊單卡片。</li>
-    <li>你按 <span class="btnl">確認指派</span> 就完成指派。</li>
+    <li>你按 <span class="btnl">派給他</span> 就完成指派。</li>
   </ol>
   <h3>新司機加入 / 綁定車卡</h3>
   <ol>
     <li>傳車卡連結給司機: <code>https://liff.line.me/2013040611-fhCbVsik</code>。點開就是車卡表單 (比照好好禮車)，分三部分: 司機資料 + 駕照、車輛資料 + 行照 / 保險單 / 外觀照、匯款帳號。</li>
     <li>司機在「SkyLine 司機回報平台」按圖文選單中下格 <b>綁定車卡</b> (紅框 NEW) 就會打開表單 (原本這格是「聯絡排單人員」傳電話，暫時換掉)。傳「車卡」「綁定」或「更新資料」，機器人也會回這個連結；新加好友的司機會自動收到。</li>
     <li>送出就自動綁定。已綁定的司機打開會帶出舊資料，可以修改或補上傳證件。司機直接貼文字車卡也還是收。</li>
-    <li><b>缺件可以喊單，出車前要補齊</b>: 駕照、行照、保險單沒傳齊的司機照樣可以喊單，機器人回「已收到喊單」時會提醒缺哪些證件並附補件連結。群組的喊單卡片、按「確認指派」後的回覆，和司機版派車單都會用紅字標「證件未齊: 缺 ...」，出車前記得催司機補上傳。外觀照是選填，不會被標示。</li>
+    <li><b>缺件可以喊單，出車前要補齊</b>: 駕照、行照、保險單沒傳齊的司機照樣可以喊單，機器人回「已收到喊單」時會提醒缺哪些證件並附補件連結。群組的喊單卡片、按「派給他」後的回覆用紅字標「還缺: ...」，給司機的派車單也會提醒，出車前記得催司機補上傳。外觀照是選填，不會被標示。</li>
     <li>證件存在羨天雲端硬碟「SkyLine 司機證件」資料夾 (每位司機一個資料夾)；試算表「司機」分頁多了「戶名」「證件」兩欄。</li>
     <li>還沒加平台好友的司機，填完會看到「加入 SkyLine 司機回報平台」按鈕，要加好友才收得到派車通知。</li>
   </ol>
@@ -291,8 +292,8 @@ textarea { min-height:60px; }
   <ol>
     <li><b>看到急單或未報價通知</b> → 打開派單頁「待報價」，填價格，用機器人傳給客人。</li>
     <li><b>客人回確認</b> → 按「客人已確認 → 待派車」，複製求售文貼到外派群。</li>
-    <li><b>機器人助理群組跳出喊單卡片</b> → 按「確認指派」。</li>
-    <li><b>指派後</b> → 填回金，再傳客人版、司機版派車單。</li>
+    <li><b>機器人助理群組跳出喊單卡片</b> → 按「派給他」。</li>
+    <li><b>指派後</b> → 填回金，再把司機資訊傳給客人、派車單傳給司機。</li>
     <li><b>09:00 / 21:00 待辦彙整</b> → 照清單把沒處理的單清掉。</li>
     <li><b>司機出問題</b> → 在機器人助理群組打「違規 ...」記錄。</li>
     <li><b>行程跑完</b> → 按「行程完成」。</li>
@@ -499,9 +500,9 @@ function detail(o) {
     h += '<div class="info">已指派: ' + esc(o.drv) + '</div>' +
       '<div class="grid" style="margin-top:8px"><div><label>回金</label><input inputmode="numeric" id="r_' + o.no + '" value="' + esc(o.rebate) + '"></div>' +
       '<div style="display:flex;align-items:flex-end"><button class="btn sec" style="margin:0" data-act="rebate" data-no="' + o.no + '">儲存回金</button></div></div>' +
-      '<div class="btns"><button class="btn sec" data-act="copy" data-k="cust" data-no="' + o.no + '">複製客人版派車單</button>' +
+      '<div class="btns"><button class="btn sec" data-act="copy" data-k="cust" data-no="' + o.no + '">複製給客人 (司機資訊)</button>' +
       '<button class="btn sec" data-act="send" data-to="customer" data-k="cust" data-no="' + o.no + '">機器人傳給客人</button></div>' + sent('customer:cust') +
-      '<div class="btns"><button class="btn sec" data-act="copy" data-k="drv" data-no="' + o.no + '">複製司機版派車單</button>' +
+      '<div class="btns"><button class="btn sec" data-act="copy" data-k="drv" data-no="' + o.no + '">複製給司機 (派車單)</button>' +
       '<button class="btn sec" data-act="send" data-to="driver" data-k="drv" data-no="' + o.no + '">機器人傳給司機</button></div>' + sent('driver:drv');
     h += '<div class="btns"><button class="btn warn" data-act="pick" data-no="' + o.no + '">改派其他司機</button></div>';
   } else {
