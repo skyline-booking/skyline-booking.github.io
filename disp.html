@@ -88,6 +88,8 @@ textarea { min-height:60px; }
 .tag.ok { background:#e5f5ec; color:var(--green); }
 .bar { height:8px; background:#eef2f8; border-radius:4px; margin:8px 0 6px; overflow:hidden; }
 .bar i { display:block; height:100%; background:var(--gold); }
+.dep { margin-top:6px; background:#fdeceb; color:var(--red); border-radius:6px; padding:6px 9px; font-size:13px; font-weight:600; }
+.dep.soft { background:#f1f3f6; color:var(--mut); font-weight:400; }
 .info.rep { margin-top:6px; font-size:13px; }
 </style>
 </head>
@@ -137,6 +139,13 @@ textarea { min-height:60px; }
   </ol>
   <p>訂車表單連結 (可以直接傳給客人):<br><code>https://liff.line.me/2013040611-AoZDW6Hz</code></p>
   <p>客人在官方帳號點「機場接送」(傳出 #機場接送) 時，會自動收到價目卡片和這個表單連結，不再傳文字範本。</p>
+  <h3>送機時間檢查 (12/23 起)</h3>
+  <ul>
+    <li>表單的時間選單改成 <b>上午 / 下午 / 晚上</b> 顯示，避免客人把晚上 8 點填成 8:00。</li>
+    <li>客人填班機代號後，系統會查表定起飛時間。客人填的時間差 15 分鐘以上會提醒，例如「EK367 是晚上 11:00 起飛，您填的是上午 11:00。您是不是要晚上 8:00 出發？」，按一下就能改成正確時間。</li>
+    <li>上車到起飛少於 2.5 小時或超過 5 小時，會請客人再確認。少於 1.5 小時或超過 10 小時不能送出。</li>
+    <li>送機單送出前會跳出上車和起飛時間，客人按確認才會送出。</li>
+  </ul>
   <div class="tip">去程回程: 客人在表單勾選 <b>加訂回程</b>，回程會自動帶入去程的人數、行李、車款、付款和聯絡資料，上下車地址自動對調，客人只要填回程的日期時間 (地址不同才改)。送出後系統會產生 <b>兩張單、各自有單號</b> (去程一張、回程一張)，備註會互相註記「去程 (回程單號 ...)」和「回程 (去程單號 ...)」，請分開報價和派車。</div>
 </section>
 
@@ -193,6 +202,14 @@ textarea { min-height:60px; }
     <tr><td>說明</td><td>就是這份使用說明</td></tr>
   </table>
   <p>點一張單就會展開，下面是每一步要按的按鈕。</p>
+  <h3>送機單的紅字「時間要確認」(12/23 起)</h3>
+  <ul>
+    <li>系統會用航班代號查表定起飛時間，核對每張還沒出發的送機單，羨天從 Tasks 改派進來的單也會查。新單大約 10 分鐘內查完。</li>
+    <li>有這些情況會標紅字: 起飛時間跟表定差 15 分鐘以上、出發到起飛少於 2.5 小時或超過 5 小時、查不到航班、不是從台灣起飛的航班。</li>
+    <li>看到紅字，<b>請先跟客人問清楚再報價或派車</b>。這只是提醒，不會擋住報價，也不會另外發群組訊息。</li>
+    <li>單上的時間或航班改好後，紅字會自動更新。客人確認時間沒錯的，紅字會留著，可以不用管。</li>
+    <li>灰字「沒有航班代號」表示沒辦法核對，要自己看一下時間。日期太遠、航空公司還沒公布班表的單，會等公布後再查。</li>
+  </ul>
 
   <h3>1. 報價</h3>
   <ol>
@@ -459,8 +476,13 @@ function sumLine(o) {
     o.qcar || o.car, o.price ? (o.pay === '匯款' ? '客下匯 $' : '客收 $') + o.price : '', Number(o.rebate) ? '回金 $' + o.rebate : '', o.drv].filter(x => String(x || '').trim()).join(' | ');
 }
 
+// 送機航班檢查結果 (系統用航班代號查表定起飛時間): 有問題標紅字，沒有航班代號只用灰字提醒
+const depSoft = w => w.indexOf('沒有航班代號') === 0;
+function depBox(o) { return (o.depWarn || []).map(w => '<div class="dep' + (depSoft(w) ? ' soft' : '') + '">' + esc(w) + '</div>').join(''); }
+
 function card(o) {
   const tags = [];
+  if ((o.depWarn || []).some(w => !depSoft(w))) tags.push('<span class="tag urg">時間要確認</span>');
   if (urgent(o)) tags.push('<span class="tag urg">24h 內</span>');
   if (o.claims.length && !o.drvUid) tags.push('<span class="tag clm">喊單 ' + o.claims.length + '</span>');
   if (o.notified && o.notified.pay) tags.push('<span class="tag clm">已回匯款 ' + esc(o.notified.pay.five || '截圖') + '</span>');
@@ -469,7 +491,7 @@ function card(o) {
     (o.status === '待派車' ? '<label class="pick"><input type="checkbox" data-pick="' + o.no + '"' + (PICK.has(o.no) ? ' checked' : '') + '> 勾選要求售</label>' : '') +
     '<div class="sum" data-open="' + o.no + '"><div class="r1"><span>' + md(o) + ' ' + esc(o.time) + ' ' + esc(o.service) + '</span><span>' + tags.join(' ') + ' <span class="tag">' + esc(o.no) + '</span></span></div>' +
     '<div class="r2">' + esc(route) + '</div>' +
-    '<div class="r2">' + esc(sumLine(o)) + '</div></div>' +
+    '<div class="r2">' + esc(sumLine(o)) + '</div>' + depBox(o) + '</div>' +
     '<div class="det">' + (OPEN === o.no ? detail(o) : '') + '</div></div>';
 }
 
@@ -575,7 +597,7 @@ async function loadDrvDetail(uid) {
 }
 
 function find(no) { return ORDERS.find(o => o.no === no); }
-function replace(o) { const i = ORDERS.findIndex(x => x.no === o.no); if (i >= 0) { o.claims = o.claims || []; ORDERS[i] = o; } }
+function replace(o) { const i = ORDERS.findIndex(x => x.no === o.no); if (i >= 0) { o.claims = o.claims || []; o.depWarn = o.depWarn || ORDERS[i].depWarn; ORDERS[i] = o; } }
 
 async function loadTexts(no) {
   const r = await api('texts', { no });
