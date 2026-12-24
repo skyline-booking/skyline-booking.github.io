@@ -124,7 +124,7 @@
       <label class="f">上車地址 <b>*</b></label>
       <input id="from" placeholder="縣市 + 區 + 路名門牌">
       <div id="stops"></div>
-      <button type="button" class="link" id="addStop">+ 新增加點 (另計費用)</button>
+      <button type="button" class="link" data-stop="stops" data-ph="加點地址">+ 新增加點 (另計費用)</button>
     </div>
     <div id="toAirportBox">
       <label class="f">下車地點 (機場) <b>*</b></label>
@@ -133,6 +133,11 @@
     <div id="toAddrBox" class="hide">
       <label class="f">下車地址 <b>*</b></label>
       <input id="to" placeholder="縣市 + 區 + 路名門牌">
+      <div id="toStopBox" class="hide">
+        <div id="toStops"></div>
+        <button type="button" class="link" data-stop="toStops" data-ph="下一個下車地址">+ 新增下車地址 (另計費用)</button>
+        <div class="hint">有兩個以上下車地址時，司機會照填寫順序送</div>
+      </div>
     </div>
   </div>
 
@@ -223,10 +228,10 @@
         </div>
       </div>
       <div id="rtFromAirportBox"><label class="f">回程上車地點 (機場) <b>*</b></label><select id="rtFromAirport"></select></div>
-      <div id="rtFromAddrBox"><label class="f">回程上車地址 <b>*</b></label><input id="rtFrom" placeholder="縣市 + 區 + 路名門牌"></div>
+      <div id="rtFromAddrBox"><label class="f">回程上車地址 <b>*</b></label><input id="rtFrom" placeholder="縣市 + 區 + 路名門牌"><div id="rtStops"></div><button type="button" class="link" data-stop="rtStops" data-ph="加點地址">+ 新增加點 (另計費用)</button></div>
       <div id="rtToAirportBox"><label class="f">回程下車地點 (機場) <b>*</b></label><select id="rtToAirport"></select></div>
-      <div id="rtToAddrBox"><label class="f">回程下車地址 <b>*</b></label><input id="rtTo" placeholder="縣市 + 區 + 路名門牌"></div>
-      <div class="hint">地址已自動對調去程，不一樣才需要修改</div>
+      <div id="rtToAddrBox"><label class="f">回程下車地址 <b>*</b></label><input id="rtTo" placeholder="縣市 + 區 + 路名門牌"><div id="rtToStopBox"><div id="rtToStops"></div><button type="button" class="link" data-stop="rtToStops" data-ph="下一個下車地址">+ 新增下車地址 (另計費用)</button></div></div>
+      <div class="hint">地址已自動對調去程，不一樣才需要修改。去程的加點不會帶過來，回程也要加點請自己新增</div>
       <label class="f">回程備註</label>
       <textarea id="rtNote" placeholder="回程人數、行李或車款和去程不同，請寫在這裡"></textarea>
     </div>
@@ -284,13 +289,16 @@ document.querySelectorAll('.step').forEach(box => {
   draw();
 });
 ['fromAirport', 'toAirport', 'rtFromAirport', 'rtToAirport'].forEach(id => $(id).innerHTML = AIRPORTS.map(a => `<option>${a}</option>`).join(''));
-$('addStop').onclick = () => {
+// 加點: 送機、一般接送加在上車地址後面，接機加在下車地址後面
+document.querySelectorAll('[data-stop]').forEach(btn => btn.onclick = () => {
   const d = document.createElement('div');
   d.className = 'stop';
-  d.innerHTML = '<input placeholder="加點地址" class="stopIn"><button type="button">刪除</button>';
+  d.innerHTML = '<input class="stopIn"><button type="button">刪除</button>';
+  d.querySelector('input').placeholder = btn.dataset.ph;
   d.querySelector('button').onclick = () => d.remove();
-  $('stops').append(d);
-};
+  $(btn.dataset.stop).append(d);
+});
+const stopVals = id => [...$(id).querySelectorAll('.stopIn')].map(i => sp(i.value)).filter(Boolean);
 $('svc').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   svc = b.dataset.v;
@@ -304,6 +312,7 @@ $('svc').onclick = e => {
   $('fromAddrBox').classList.toggle('hide', svc === '接機');
   $('toAirportBox').classList.toggle('hide', svc !== '送機');
   $('toAddrBox').classList.toggle('hide', svc === '送機');
+  $('toStopBox').classList.toggle('hide', svc !== '接機');
   rtSync();
 };
 (() => { const d = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); ['fdate', 'dropDate', 'arrDate', 'rideDate', 'rtFdate', 'rtDropDate', 'rtArrDate', 'rtRideDate'].forEach(id => $(id).min = d); })();
@@ -474,6 +483,7 @@ function rtSync() {
   $('rtFromAddrBox').classList.toggle('hide', r === '接機');
   $('rtToAirportBox').classList.toggle('hide', r !== '送機');
   $('rtToAddrBox').classList.toggle('hide', r === '送機');
+  $('rtToStopBox').classList.toggle('hide', r !== '接機');
   rtFill();
   const bags = [nums.bigBags ? nums.bigBags + ' 大' : '', nums.smallBags ? nums.smallBags + ' 小' : ''].filter(Boolean).join(' ') || '無';
   $('rtSum').innerHTML = `<span class="tag">回程</span>${r === '接送' ? '一般接送' : r}<br>人數 ${nums.adults} 大${nums.kids ? ' ' + nums.kids + ' 小' : ''}、行李 ${bags}、車款、付款和聯絡人同去程`;
@@ -530,6 +540,7 @@ function collectReturn(o) {
   if (r === '接送') { b.date = $('rtRideDate').value; b.time = timeVal('rtRideTime'); }
   b.from = r === '接機' ? $('rtFromAirport').value : sp($('rtFrom').value);
   b.to = r === '送機' ? $('rtToAirport').value : sp($('rtTo').value);
+  b.stops = stopVals(r === '接機' ? 'rtToStops' : 'rtStops');
   b.note = sp($('rtNote').value);
   return b;
 }
@@ -544,7 +555,7 @@ function collect() {
   if (svc === '送機') { o.date = $('dropDate').value; o.time = timeVal('pickTime'); o.flightTime = timeVal('depTime'); }
   if (svc === '接機') { o.date = $('arrDate').value; o.time = timeVal('arrTime'); o.flightTime = timeVal('arrTime'); o.depTime = timeVal('arrDepTime'); }
   if (svc === '接送') { o.date = $('rideDate').value; o.time = timeVal('rideTime'); }
-  o.stops = svc === '接機' ? [] : [...document.querySelectorAll('.stopIn')].map(i => sp(i.value)).filter(Boolean);
+  o.stops = stopVals(svc === '接機' ? 'toStops' : 'stops');
   o.from = svc === '接機' ? $('fromAirport').value : sp($('from').value);
   o.to = svc === '送機' ? $('toAirport').value : sp($('to').value);
   o.childSeat = [o.seats ? `兒童座椅 ${o.seats}` : '', o.boosters ? `增高墊 ${o.boosters}` : ''].filter(Boolean).join(', ');
@@ -603,8 +614,8 @@ function buildText(o) {
   if (o.service === '接機') L.push(`班機: ${o.flight}`, `起飛日期與時間: ${fmtDate(o.flightDate)} ${o.depTime} (當地)`, `降落: ${fmtDate(o.date)} ${o.time}`);
   if (o.service === '接送') L.push(`用車日期: ${fmtDate(o.date)}`, `上車時間: ${o.time}`);
   L.push(`姓名: ${o.name}`, `電話: ${o.phone}`, `上車地點: ${o.from}`);
-  o.stops.forEach((s, i) => L.push(`加點 ${i + 1}: ${s}`));
-  L.push(`下車地點: ${o.to}`);
+  const stopLines = o.stops.map((s, i) => `加點 ${i + 1}: ${s}`), toLine = `下車地點: ${o.to}`;
+  L.push(...(o.service === '接機' ? [toLine, ...stopLines] : [...stopLines, toLine]));
   L.push(`人數: ${o.adults} 大${o.kids ? ' ' + o.kids + ' 小' : ''}${o.childSeat ? ' (' + o.childSeat + ')' : ''}`);
   L.push(`行李: ${o.bigBags || o.smallBags ? [o.bigBags ? o.bigBags + ' 大' : '', o.smallBags ? o.smallBags + ' 小' : ''].filter(Boolean).join(' ') : '無'}${o.bagSize ? ' (' + o.bagSize + ')' : ''}`);
   if (o.specialBags) L.push(`特殊行李: ${o.specialBags}`);
@@ -623,7 +634,8 @@ liff.init({ liffId: CFG.LIFF_ID }).then(() => {
 }).catch(e => { $('msg').textContent = '無法連上 LINE，請從 SkyLine 天線接送的聊天室重新開啟表單。'; });
 
 function toOrder(o) {
-  return Object.assign({}, o, { flightTime: (o.flightDate ? o.flightDate + ' ' : '') + (o.service === '接機' ? o.depTime + ' 起飛 / ' + o.date + ' ' + o.time + ' 降落' : o.flightTime), specialBags: [o.bagSize, o.specialBags].filter(Boolean).join(' | '), from: [o.from].concat(o.stops.map((s, i) => `(加點 ${i + 1}) ${s}`)).join(' / ') });
+  const k = o.service === '接機' ? 'to' : 'from';   // 加點接在哪個地址後面
+  return Object.assign({}, o, { flightTime: (o.flightDate ? o.flightDate + ' ' : '') + (o.service === '接機' ? o.depTime + ' 起飛 / ' + o.date + ' ' + o.time + ' 降落' : o.flightTime), specialBags: [o.bagSize, o.specialBags].filter(Boolean).join(' | '), [k]: [o[k]].concat(o.stops.map((s, i) => `(加點 ${i + 1}) ${s}`)).join(' / ') });
 }
 async function submitOne(o) {
   const r = await fetch(CFG.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
